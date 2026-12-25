@@ -52,15 +52,30 @@ second function that uses a system header.
 ## Examples
 
 `jolt examples` runs eleven programs under `examples/`, and
-`jolt examples:<name>` runs one. A twelfth, `jolt examples:synth`, plays a
-scale through raylib's audio thread and needs raylib installed.
+`jolt examples:<name>` runs one. Two more need raylib installed:
+`jolt examples:synth` plays a scale through raylib's audio thread, and
+`jolt examples:shader` draws a picture from C you can edit while it runs.
 [Examples](docs/guide/examples.md) describes each.
+
+<p align="center"><img src="docs/images/gallery/shader.gif" alt="An animation of three shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, and a yellow and green checkerboard that turns as it slides" width="640"></p>
+
+That is `shader`: each picture is a few C statements for one pixel, compiled
+by khachon and drawn sixty times a second. Below, the four voices of `synth`
+and a Clojure form that `expr` compiled to C and plotted.
+
+<p align="center">
+  <img src="docs/images/gallery/synth-waves.svg" alt="Four waveforms, two cycles each: a sine, a triangle, a square and a sawtooth" width="400">
+  <img src="docs/images/gallery/expr-plot.svg" alt="A plot of sin(3x) times a bell curve: a wave that is tallest near zero and dies away on both sides" width="400">
+</p>
+
+The [gallery](docs/guide/gallery.md) has more, and `jolt gallery` draws every
+picture again from the examples' own code.
 
 ## The guide
 
 - [Getting started](docs/guide/getting-started.md)
 - [Writing C functions](docs/guide/usage.md), with the options and errors
-- [Examples](docs/guide/examples.md)
+- [Examples](docs/guide/examples.md) and the [gallery](docs/guide/gallery.md)
 - [Threads and memory](docs/guide/threads-and-memory.md)
 - [Development](docs/guide/development.md)
 

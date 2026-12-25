@@ -20,6 +20,7 @@
             [khachon.examples.mandelbrot :as mandelbrot]
             [khachon.examples.primes :as primes]
             [khachon.examples.probe :as probe]
+            [khachon.examples.shader :as shader]
             [khachon.examples.sort :as sort]
             [khachon.examples.synth :as synth]
             [khachon.examples.terminal-width :as terminal-width])
@@ -96,3 +97,26 @@
     (is (= [[1.0 1.0 -1.0 -1.0] 4] (samples :square 4))))
   (testing "a waveform can be any C expression over t"
     (is (= [0.0 0.125 0.25 0.375] (first (samples "0.5f * t" 4))))))
+
+(defn- pixels
+  "The RGBA bytes a shader body writes for a w by h picture at time zero."
+  [body w h]
+  (let [{:keys [render]} (shader/shader body)
+        call (ffi/pointer-fn [:pointer :int :int :float] :void)
+        buffer (ffi/alloc (* 4 w h))]
+    (try
+      (call render buffer w h 0.0)
+      (mapv #(ffi/read buffer :uint8 %) (range (* 4 w h)))
+      (finally (ffi/free buffer)))))
+
+(deftest shader-test
+  (testing "a body sets one pixel's colour, clamped to a byte; no window needed"
+    (is (= [255 127 0 255] (pixels "r = 2.0f; g = 0.5f; b = -1.0f;" 1 1))))
+  (testing "u runs left to right with zero in the middle"
+    (is (= [0 0 0 255, 0 0 0 255, 255 0 0 255, 255 0 0 255]
+           (pixels "r = u < 0.0f ? 0.0f : 1.0f;" 4 1))))
+  (testing "the built-in shaders compile"
+    (is (every? :render (map shader/shader (keys shader/shaders)))))
+  (testing "a mistake in a body is reported at the body's own line"
+    (is (thrown-with-msg? ExceptionInfo #"shader:2: error: 'oops' undeclared"
+                          (shader/shader "r = 1.0f;\ng = oops;")))))

@@ -6,6 +6,7 @@
 
  :aliases {:test     {:extra-paths ["test" "examples"]}
            :dev      {:extra-paths ["dev"]}
+           :gallery  {:extra-paths ["dev" "examples"]}
            :examples {:extra-paths ["examples"]}
            :bench    {:extra-paths ["bench"]}}
 
@@ -89,8 +90,12 @@
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.expr" *command-line-args*)}
   examples:probe {:doc "Example: Ask the C compiler for sizeof, offsetof and macro values"
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.probe" *command-line-args*)}
+  examples:shader {:doc "Example: A CPU shader in a raylib window (needs raylib); examples:shader [FILE] [SECONDS], and FILE is compiled again when it changes"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.shader" *command-line-args*)}
   examples:synth {:doc "Example: Play a scale through raylib's audio stream (needs raylib); `jolt examples:synth 0` runs it muted"
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.synth" *command-line-args*)}
+  gallery {:doc "Draw the pictures in docs/images/gallery from the examples (needs ImageMagick and gifsicle)"
+           :task (shell "jolt" "-A:gallery" "-m" "khachon.gallery")}
   bench  {:doc "Time the prime count in Jolt and in C compiled by khachon (bench/README.md has the other runtimes)"
           :task (do (shell "jolt" "-A:bench" "-m" "khachon.bench.primes")
                     (shell "jolt" "-A:bench" "-m" "khachon.bench.tcc"))}

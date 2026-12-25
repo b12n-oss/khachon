@@ -1,0 +1,184 @@
+;; Copyright (c) 2026 Burin Choomnuan
+;;
+;; This program and the accompanying materials are made available under the
+;; terms of the Eclipse Public License 2.0 which is available at
+;; https://www.eclipse.org/legal/epl-2.0/
+;;
+;; SPDX-License-Identifier: EPL-2.0
+
+(ns khachon.examples.shader
+  "A shader that runs on the CPU and can be edited while its window is open.
+  A shader is a few C statements that set r, g and b for one pixel. khachon
+  compiles them into a loop over the picture, and a raylib window draws the
+  result sixty times a second.
+
+    jolt examples:shader            cycle the built-in shaders
+    jolt examples:shader FILE       show the statements in FILE, and compile
+                                    them again whenever the file changes
+    jolt examples:shader [FILE] 5   the same, but close after 5 seconds
+
+  Needs raylib (`brew install raylib`). Set RAYLIB_PREFIX when it isn't under
+  /opt/homebrew.
+
+  Each shader's code goes in an automatic arena, so an old one is freed once
+  the loop has let go of it. That is safe here because only the main thread
+  ever runs a shader."
+  (:require [clojure.java.io :as io]
+            [jolt.ffi :as ffi]
+            [khachon.core :as tcc])
+  (:import [clojure.lang ExceptionInfo]))
+
+(def width 320)
+(def height 180)
+(def scale 3)
+
+(def shaders
+  "Shader bodies. Each sees u and v, the pixel's place with (0, 0) in the
+  middle and v from -1 to 1, and t, the time in seconds. It sets r, g and b
+  from 0 to 1."
+  {:plasma
+   "float k = sinf(u * 3.0f + t) + sinf(v * 4.0f - t * 1.3f)
+            + sinf((u + v) * 2.5f + t * 0.7f);
+    r = 0.5f + 0.5f * sinf(k * 3.1416f);
+    g = 0.5f + 0.5f * sinf(k * 3.1416f + 2.094f);
+    b = 0.5f + 0.5f * sinf(k * 3.1416f + 4.189f);"
+   :rings
+   "float d = sqrtf(u * u + v * v);
+    float k = 0.5f + 0.5f * sinf(d * 24.0f - t * 5.0f);
+    r = k * (1.0f - d * 0.5f);
+    g = k * 0.6f;
+    b = 0.3f + 0.5f * d;"
+   :checker
+   "float s = sinf(t * 0.5f), c = cosf(t * 0.5f);
+    float x = (u * c - v * s) * 4.0f + t, y = (u * s + v * c) * 4.0f;
+    int on = ((int) floorf(x) + (int) floorf(y)) & 1;
+    r = on ? 0.95f : 0.09f;
+    g = on ? 0.81f : 0.21f;
+    b = on ? 0.29f : 0.16f;"})
+
+(defn shader-source
+  "The C for a shader body: a function render that fills a w by h picture of
+  RGBA bytes. The #line makes a compile error name the body's own line."
+  [body]
+  (str "#include <math.h>\n"
+       "static unsigned char byte(float x) {\n"
+       "  return x <= 0.0f ? 0 : x >= 1.0f ? 255 : (unsigned char) (x * 255.0f);\n"
+       "}\n"
+       "void render(unsigned char *out, int w, int h, float t) {\n"
+       "  for (int py = 0; py < h; py++) {\n"
+       "    for (int px = 0; px < w; px++) {\n"
+       "      float u = (2.0f * px - w) / h, v = (2.0f * py - h) / h;\n"
+       "      float r = 0.0f, g = 0.0f, b = 0.0f;\n"
+       "      {\n#line 1 \"shader\"\n" body "\n      }\n"
+       "      out[0] = byte(r); out[1] = byte(g); out[2] = byte(b); out[3] = 255;\n"
+       "      out += 4;\n"
+       "    }\n"
+       "  }\n"
+       "}\n"))
+
+(defn shader
+  "Compiles a shader body, or a key of shaders. Returns {:render pointer
+  :code c}: keep the map for as long as the pointer is in use, since the
+  code is freed once nothing holds :code."
+  [body]
+  (let [code (tcc/compile (ffi/auto-arena) (shader-source (get shaders body body)))]
+    {:render (tcc/get-symbol code "render") :code code}))
+
+(def ^:private window-source
+  "#include <raylib.h>
+   static unsigned char pixels[W * H * 4];
+   static Texture2D texture;
+   void open_window(void) {
+     SetTraceLogLevel(LOG_WARNING);
+     InitWindow(W * SCALE, H * SCALE, \"khachon shader\");
+     SetTargetFPS(60);
+     Image image = GenImageColor(W, H, BLACK);
+     texture = LoadTextureFromImage(image);
+     UnloadImage(image);
+   }
+   /* Draws one frame with render and says whether the window should close. */
+   int frame(void (*render)(unsigned char *, int, int, float)) {
+     render(pixels, W, H, (float) GetTime());
+     UpdateTexture(texture, pixels);
+     BeginDrawing();
+     DrawTextureEx(texture, (Vector2){0, 0}, 0.0f, SCALE, WHITE);
+     EndDrawing();
+     return WindowShouldClose();
+   }
+   double seconds(void) { return GetTime(); }
+   void close_window(void) {
+     UnloadTexture(texture);
+     CloseWindow();
+   }")
+
+(defn window
+  "Compiles the raylib side: {:open! f :frame! f :seconds f :close! f}.
+  frame! takes a shader's :render pointer, draws one frame and returns true
+  when the window should close."
+  []
+  (let [prefix (or (System/getenv "RAYLIB_PREFIX") "/opt/homebrew")
+        code (tcc/compile (ffi/global-arena) window-source
+                          {:defines {"W" (str width) "H" (str height) "SCALE" (str scale)}
+                           :include-paths [(str prefix "/include")]
+                           :library-paths [(str prefix "/lib")]
+                           :libraries ["raylib"]})
+        open (ffi/pointer-fn [] :void)
+        frame (ffi/pointer-fn [:pointer] :int)
+        seconds (ffi/pointer-fn [] :double)
+        close (ffi/pointer-fn [] :void)
+        open-pointer (tcc/get-symbol code "open_window")
+        frame-pointer (tcc/get-symbol code "frame")
+        seconds-pointer (tcc/get-symbol code "seconds")
+        close-pointer (tcc/get-symbol code "close_window")]
+    {:open! (fn [] (open open-pointer))
+     :frame! (fn [render] (not (zero? (frame frame-pointer render))))
+     :seconds (fn [] (seconds seconds-pointer))
+     :close! (fn [] (close close-pointer))}))
+
+(defn- try-shader
+  "A shader for body, or nil with the compiler's message printed."
+  [body]
+  (try
+    (shader body)
+    (catch ExceptionInfo e
+      (println (ex-message e))
+      nil)))
+
+(defn- from-file
+  "Returns a function of the current shader that gives the shader to draw
+  with: a new one when the file has changed and compiles, else the same."
+  [path]
+  (let [file (io/file path)
+        seen (atom nil)]
+    (fn [current]
+      (let [modified (.lastModified file)]
+        (if (= modified @seen)
+          current
+          (do (reset! seen modified)
+              (if-let [fresh (try-shader (slurp file))]
+                (do (println "compiled" path) fresh)
+                current)))))))
+
+(defn- cycling
+  "Returns a function that gives the next built-in shader every few seconds."
+  [seconds]
+  (let [compiled (mapv (fn [k] [k (shader k)]) (keys shaders))
+        shown (atom nil)]
+    (fn [_]
+      (let [[k s] (nth compiled (mod (quot (long (seconds)) 3) (count compiled)))]
+        (when (not= k @shown)
+          (reset! shown k)
+          (println (name k)))
+        s))))
+
+(defn -main [& args]
+  (let [limit (some parse-double args)
+        path (first (remove parse-double args))
+        {:keys [open! frame! seconds close!]} (window)
+        choose (if path (from-file path) (cycling seconds))]
+    (open!)
+    (loop [current (or (choose nil) (shader :plasma))]
+      (let [closing? (frame! (:render current))]
+        (when-not (or closing? (and limit (>= (seconds) limit)))
+          (recur (choose current)))))
+    (close!)))

@@ -11,6 +11,9 @@ jolt lint     # clj-kondo
 jolt env      # which libtcc would load
 ```
 
+`jolt gallery` draws the pictures in `docs/images/gallery` again from the
+examples. It needs ImageMagick and gifsicle.
+
 `jolt examples:<name>` runs one example, such as `jolt examples:probe`.
 [Examples](examples.md) lists them.
 

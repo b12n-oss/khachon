@@ -21,10 +21,33 @@ by Michiel Borkent. They run here with only the `require` changed.
 | `expr` | a Clojure form like `(+ (* x x) (sin x))` compiled to a C function | khachon |
 | `probe` | `sizeof`, `offsetof` and macro values, asked of the C compiler | khachon |
 | `synth` | a C function that raylib's audio thread calls for samples | khachon |
+| `shader` | a picture computed per pixel in C, edited while its window is open | khachon |
 
 `synth` plays a scale in four waveforms. It needs raylib
 (`brew install raylib`), so `jolt examples` leaves it out. Run it with
 `jolt examples:synth`, or `jolt examples:synth 0` to run it muted.
+
+`shader` needs raylib too. A shader is a few C statements that set `r`, `g`
+and `b` for one pixel from its place `u`, `v` and the time `t`. khachon
+compiles them into a loop over a 320 by 180 picture, and a raylib window
+draws it sixty times a second. `jolt examples:shader` cycles three built-in
+shaders. Give it a file and it shows the statements in that file, and
+compiles them again each time you save:
+
+```shell
+echo 'r = 0.5f + 0.5f * u; g = 0.5f + 0.5f * v; b = 0.5f + 0.5f * sinf(t);' > /tmp/mine.c
+jolt examples:shader /tmp/mine.c
+```
+
+A mistake prints the compiler's message, such as
+`shader:1: error: 'oops' undeclared`, and the window keeps the last shader
+that compiled. A number after the file closes the window after that many
+seconds.
+
+<p align="center"><img src="../images/gallery/shader-plasma.png" alt="The plasma shader: bands of rainbow colour bending around soft blobs" width="480"></p>
+
+The [gallery](gallery.md) has all three shaders moving, the synth's waveforms
+and a plot from `expr`.
 
 ```clojure
 (print (mandelbrot))

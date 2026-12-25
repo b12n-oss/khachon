@@ -13,8 +13,9 @@ defines a first function.
 
 - [Writing C functions](usage.md): `defn`, `compile` and `get-symbol`, the
   options they take, and what an error looks like.
-- [Examples](examples.md): twelve programs, from a Mandelbrot set to a synth
-  on raylib's audio thread.
+- [Examples](examples.md): thirteen programs, from a Mandelbrot set to a
+  synth on raylib's audio thread and a shader you edit while it runs.
+- [Gallery](gallery.md): what the examples draw, play and print.
 - [Threads and memory](threads-and-memory.md): the one lock around libtcc,
   and when compiled code is freed.
 - [Development](development.md): the tasks, the tests and this site.

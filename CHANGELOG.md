@@ -9,6 +9,10 @@
   `probe`.
 - `synth`, an example where raylib's audio thread calls a C function compiled
   by khachon. `jolt examples:synth` plays it, and it needs raylib installed.
+- `shader`, an example that draws a picture per pixel from a few C statements
+  in a raylib window, and compiles them again when their file changes.
+- A gallery page in the guide, with pictures that `jolt gallery` draws from the
+  examples' own code. Three of them are in the README.
 - `jolt examples:<name>` runs one example.
 - The README is short now, and its reference sections are pages under
   `docs/guide/`. `jolt site:serve` shows them as a site on your own machine.
