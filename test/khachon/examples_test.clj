@@ -117,6 +117,16 @@
   (testing "u runs left to right with zero in the middle"
     (is (= [0 0 0 255, 0 0 0 255, 255 0 0 255, 255 0 0 255]
            (pixels "r = u < 0.0f ? 0.0f : 1.0f;" 4 1))))
+  (testing "the ball shader finds sky, ball and floor down the middle of a picture"
+    (let [picture (partition 4 (pixels (:ball shader/shaders) 32 18))
+          at (fn [x y] (nth picture (+ x (* 32 y))))
+          [sky-r _ sky-b] (at 16 0)
+          [ball-r ball-g ball-b] (at 16 9)
+          [floor-r floor-g floor-b] (at 16 17)]
+      (is (> sky-b sky-r))
+      (is (> ball-r ball-g ball-b))
+      (is (> floor-g floor-r))
+      (is (> floor-g floor-b))))
   (testing "the built-in shaders compile"
     (is (every? :render (map shader/shader (keys shader/shaders)))))
   (testing "a mistake in a body is reported at the body's own line"

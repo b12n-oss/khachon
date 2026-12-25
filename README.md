@@ -58,10 +58,11 @@ plays, `shader` draws a picture from C you can edit while it runs, and `life`
 runs Conway's Life and its relatives.
 [Examples](docs/guide/examples.md) describes each.
 
-<p align="center"><img src="docs/images/gallery/shader.gif" alt="An animation of three shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, and a yellow and green checkerboard that turns as it slides" width="640"></p>
+<p align="center"><img src="docs/images/gallery/shader.gif" alt="An animation of four shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, a yellow and green checkerboard that turns as it slides, and a yellow ball bouncing in a circle over a checked floor" width="640"></p>
 
 That is `shader`: each picture is a few C statements for one pixel, compiled
-by khachon and drawn sixty times a second. Next is `life`, one grid handed
+by khachon and drawn sixty times a second. The last one finds its ball and
+shadow by ray marching. Next is `life`, one grid handed
 from Life to Maze to Day and Night, each rule written as C by Jolt.
 
 <p align="center"><img src="docs/images/gallery/life.gif" alt="An animation of a cellular automaton: scattered yellow cells flicker under Life, grow into green mazes with bright edges under Maze, then break up under Day and Night" width="640"></p>

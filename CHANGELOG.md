@@ -11,6 +11,8 @@
   by khachon. `jolt examples:synth` plays it, and it needs raylib installed.
 - `shader`, an example that draws a picture per pixel from a few C statements
   in a raylib window, and compiles them again when their file changes.
+- A fourth built-in shader, `ball`: a ray-marched ball and its shadow over a
+  checked floor.
 - `life`, Conway's Life and its relatives with each rule written as C by Jolt,
   and `scope`, an oscilloscope that draws the synth as it plays.
 - A gallery page in the guide, with pictures that `jolt gallery` draws from the

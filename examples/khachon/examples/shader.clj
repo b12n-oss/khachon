@@ -54,7 +54,44 @@
     int on = ((int) floorf(x) + (int) floorf(y)) & 1;
     r = on ? 0.95f : 0.09f;
     g = on ? 0.81f : 0.21f;
-    b = on ? 0.29f : 0.16f;"})
+    b = on ? 0.29f : 0.16f;"
+   ;; A ball over a checked floor, found by ray marching: step along the
+   ;; pixel's ray by the distance to the nearest thing until something is
+   ;; close. A second, shorter march from the floor toward the light gives
+   ;; the ball's shadow. About 13 ms a frame on an M1 Pro, the slowest here.
+   :ball
+   "float cx = 1.3f * sinf(t), cy = 1.0f + 0.45f * fabsf(sinf(t * 2.5f)), cz = 1.3f * cosf(t);
+    float dx = u, dy = -v - 0.2f, dz = 1.7f;
+    float len = sqrtf(dx * dx + dy * dy + dz * dz);
+    dx /= len; dy /= len; dz /= len;
+    float x = 0.0f, y = 1.2f, z = -4.0f, far = 0.0f, ball = 1.0f;
+    int hit = 0;
+    for (int i = 0; i < 64 && far < 24.0f && !hit; i++) {
+      ball = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz)) - 1.0f;
+      float d = ball < y ? ball : y;
+      if (d < 0.01f) { hit = ball < y ? 1 : 2; break; }
+      x += dx * d; y += dy * d; z += dz * d; far += d;
+    }
+    float lx = 0.48f, ly = 0.78f, lz = -0.39f;
+    r = 0.45f + 0.25f * v; g = 0.62f + 0.2f * v; b = 0.85f;
+    if (hit == 1) {
+      float nx = x - cx, ny = y - cy, nz = z - cz;
+      float lit = nx * lx + ny * ly + nz * lz;
+      float k = 0.18f + 0.82f * (lit > 0.0f ? lit : 0.0f);
+      float shine = powf(lit > 0.0f ? lit : 0.0f, 24.0f);
+      r = 0.94f * k + shine; g = 0.81f * k + shine; b = 0.29f * k + shine;
+    } else if (hit == 2) {
+      float shade = 1.0f, sx = x, sy = 0.02f, sz = z;
+      for (int i = 0; i < 24 && sy < 3.0f; i++) {
+        float d = sqrtf((sx - cx) * (sx - cx) + (sy - cy) * (sy - cy) + (sz - cz) * (sz - cz)) - 1.0f;
+        if (d < 0.01f) { shade = 0.35f; break; }
+        sx += lx * d; sy += ly * d; sz += lz * d;
+      }
+      int on = ((int) floorf(x) + (int) floorf(z)) & 1;
+      float fog = far > 20.0f ? 1.0f : far / 20.0f;
+      float k = (on ? 0.55f : 0.2f) * shade * (1.0f - fog);
+      r = k * 0.5f + r * fog; g = k + g * fog; b = k * 0.6f + b * fog;
+    }"})
 
 (defn shader-source
   "The C for a shader body: a function render that fills a w by h picture of

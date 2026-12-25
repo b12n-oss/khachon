@@ -32,8 +32,8 @@ by Michiel Borkent. They run here with only the `require` changed.
 `shader`, `life` and `scope` need raylib too. A shader is a few C statements that set `r`, `g`
 and `b` for one pixel from its place `u`, `v` and the time `t`. khachon
 compiles them into a loop over a 320 by 180 picture, and a raylib window
-draws it sixty times a second. `jolt examples:shader` cycles three built-in
-shaders. Give it a file and it shows the statements in that file, and
+draws it sixty times a second. `jolt examples:shader` cycles four built-in
+shaders, the last a ray-marched ball over a checked floor. Give it a file and it shows the statements in that file, and
 compiles them again each time you save:
 
 ```shell
@@ -62,7 +62,7 @@ ring because Jolt allocated it and named it to both through `:externs`.
 `jolt examples:scope` plays and draws, and `jolt examples:scope 0` draws
 without sound.
 
-The [gallery](gallery.md) has all three shaders moving, Life changing rules,
+The [gallery](gallery.md) has all four shaders moving, Life changing rules,
 the scope's traces, the synth's waveforms and a plot from `expr`.
 
 ```clojure

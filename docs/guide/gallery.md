@@ -7,15 +7,16 @@ that `expr` compiled. Nothing is captured from the screen.
 
 ## A shader you edit while it runs
 
-`jolt examples:shader` opens a window and cycles these three. Each is a few C
+`jolt examples:shader` opens a window and cycles these four. Each is a few C
 statements that set a pixel's colour, compiled into a loop over the picture.
 
-<p align="center"><img src="../images/gallery/shader.gif" alt="An animation of three shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, and a yellow and green checkerboard that turns as it slides" width="640"></p>
+<p align="center"><img src="../images/gallery/shader.gif" alt="An animation of four shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, a yellow and green checkerboard that turns as it slides, and a yellow ball bouncing in a circle over a checked floor" width="640"></p>
 
 <p align="center">
-  <img src="../images/gallery/shader-plasma.png" alt="The plasma shader: bands of rainbow colour bending around soft blobs" width="210">
-  <img src="../images/gallery/shader-rings.png" alt="The rings shader: orange rings at the centre fading to blue toward the edges" width="210">
-  <img src="../images/gallery/shader-checker.png" alt="The checker shader: a tilted yellow and dark green checkerboard" width="210">
+  <img src="../images/gallery/shader-plasma.png" alt="The plasma shader: bands of rainbow colour bending around soft blobs" width="158">
+  <img src="../images/gallery/shader-rings.png" alt="The rings shader: orange rings at the centre fading to blue toward the edges" width="158">
+  <img src="../images/gallery/shader-checker.png" alt="The checker shader: a tilted yellow and dark green checkerboard" width="158">
+  <img src="../images/gallery/shader-ball.png" alt="The ball shader: a lit yellow ball and its shadow over a green checked floor under a blue sky" width="158">
 </p>
 
 The plasma is this much C:
@@ -27,6 +28,12 @@ r = 0.5f + 0.5f * sinf(k * 3.1416f);
 g = 0.5f + 0.5f * sinf(k * 3.1416f + 2.094f);
 b = 0.5f + 0.5f * sinf(k * 3.1416f + 4.189f);
 ```
+
+The ball is about thirty lines. It steps along each pixel's ray by the
+distance to the nearest thing, the ball or the floor, until something is
+close, then steps from the floor toward the light to find the shadow. A frame
+takes about 13 ms on an M1 Pro, against 2 ms for the plasma, so it is close
+to what sixty frames a second allows without an optimising compiler.
 
 Put statements like these in a file, run `jolt examples:shader FILE`, and the
 window follows each save.
