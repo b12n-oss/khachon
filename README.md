@@ -1,0 +1,247 @@
+# khachon
+
+khachon (ขจร) is named for the Thai flower, the cowslip creeper, a vine with
+small clustered flowers that grows on whatever stands next to it.
+
+Compile and call C from [Jolt](https://github.com/jolt-lang/jolt) with
+[TinyCC](https://repo.or.cz/tinycc.git). You write a C function in a string
+beside the Clojure that uses it, and call it like any other function. It is a
+port of [babashka.tinycc](https://github.com/babashka/babashka.tinycc) and
+keeps its API.
+
+This is a first version for macOS on Apple silicon. Breaking changes will be
+in the [changelog](CHANGELOG.md).
+
+## Quickstart
+
+Build libtcc once, from a khachon checkout. This needs git and the Xcode
+command line tools, and takes about a minute:
+
+```shell
+jolt native
+```
+
+Add khachon to your project's `deps.edn` as a `:local/root` or git
+dependency, then write a function in C and call it. This one counts how many
+steps the Collatz rule takes to bring a number down to 1:
+
+```clojure
+(require '[net.b12n.khachon.core :as tcc])
+
+(tcc/defn collatz-steps [:long] :int
+  "int collatz_steps(long n) {
+     int steps = 0;
+     while (n != 1) {
+       n = n % 2 ? 3 * n + 1 : n / 2;
+       steps++;
+     }
+     return steps;
+   }")
+
+(collatz-steps 27) ;;=> 111
+```
+
+C headers work too. This gets the width of the terminal:
+
+```clojure
+(tcc/defn terminal-width [] :int
+  "#include <sys/ioctl.h>
+   int terminal_width(void) {
+     struct winsize size = {0};
+     ioctl(1, TIOCGWINSZ, &size);
+     return size.ws_col;
+   }")
+
+(terminal-width) ;;=> 120 in a terminal that wide, 0 when stdout is a pipe
+```
+
+## Use
+
+`tcc/defn` takes the argument types, the return type and the C code:
+
+```clojure
+(require '[jolt.ffi :as ffi]
+         '[net.b12n.khachon.core :as tcc])
+
+(tcc/defn add
+  "Adds two ints."
+  [:int :int] :int
+  "int add(int a, int b) { return a + b; }")
+
+(add 1 2) ;;=> 3
+```
+
+The types are `jolt.ffi` types, written as literals. The name is munged to a C
+name, so `sum-squares` is `sum_squares` in C and `positive?` is
+`positive_QMARK_`. To use another C name, set `:symbol` in the attribute map.
+
+To call one C function from another, declare it in C and pass it in
+`:externs`:
+
+```clojure
+(tcc/defn twice
+  {:externs {"add" add}}
+  [:int] :int
+  "int add(int, int);
+   int twice(int a) { return add(a, a); }")
+
+(twice 5) ;;=> 10
+```
+
+C code is linked when it is compiled. After you redefine `add`, `twice` still
+calls the old `add` until you evaluate `twice` again. Reloading the namespace
+does both.
+
+To call a Jolt function from C, pass a `jolt.ffi` callback in `:externs`:
+
+```clojure
+(defn square [x] (* x x))
+
+(tcc/defn sum-squares
+  {:externs {"square" (ffi/callback (ffi/global-arena) (fn [x] (square x)) [:int] :int)}}
+  [:int] :int
+  "int square(int);
+   int sum_squares(int n) {
+     int sum = 0;
+     for (int i = 1; i <= n; i++) sum += square(i);
+     return sum;
+   }")
+
+(sum-squares 10) ;;=> 385
+
+(defn square [x] (* 2 x x))
+(sum-squares 10) ;;=> 770
+```
+
+The `(fn [x] (square x))` wrapper is what makes C call the new `square` after
+you redefine it. Passing the var `#'square`, as you would with babashka.ffi,
+fails when C calls it on jolt v0.8.36.
+
+For code with several functions, or code you want freed at a chosen moment,
+use `tcc/compile` with an arena. `tcc/get-symbol` returns a pointer, and
+`ffi/pointer-fn` makes a function that calls through one:
+
+```clojure
+(ffi/with-open [arena (ffi/confined-arena)]
+  (let [code (tcc/compile arena "int inc_int(int x) { return x + 1; }
+                                 int dec_int(int x) { return x - 1; }")
+        call (ffi/pointer-fn [:int] :int)]
+    [(call (tcc/get-symbol code "inc_int") 1)
+     (call (tcc/get-symbol code "dec_int") 1)])) ;;=> [2 0]
+```
+
+Don't call a pointer after its arena closes. `get-symbol` itself throws once
+the arena has closed.
+
+Coming from babashka.tinycc, two things differ. Where it has
+`(ffi/cfn pointer argtypes rettype)`, here `(ffi/pointer-fn argtypes rettype)`
+makes a function that takes the pointer as its first argument. And a struct
+passed by value is a pointer to its bytes, not a map: see `jolt.ffi`'s
+`[:by-value [:struct ...]]`.
+
+## Options
+
+`tcc/compile` takes these in a map after the code, and `tcc/defn` takes them
+in its attribute map. A key outside this list throws.
+
+| Option | Value |
+|---|---|
+| `:externs` | map of C name to a pointer or a function of `tcc/defn` |
+| `:defines` | map of preprocessor symbol to value |
+| `:include-paths` | directories to search for headers |
+| `:files` | C files, object files and libraries to add |
+| `:libraries` | names of libraries to link, such as `"z"` |
+| `:library-paths` | directories to search for libraries |
+| `:options` | string of TinyCC command line options |
+
+## Errors
+
+C that doesn't compile throws an exception with the compiler's message:
+
+```clojure
+(tcc/defn wrong [:int] :int
+  "int wrong(int a) { return a + b; }")
+;; wrong:1: error: 'b' undeclared
+```
+
+The `ex-data` has the messages in `:messages`, the code in `:src`, and
+`:net.b12n.khachon.core/compile-error` as `:type`. Warnings are printed to
+`*err*`.
+
+An error while C code runs, such as the use of an invalid pointer, can stop
+the whole process. So can some internal errors in TinyCC, which calls `exit`
+in a few places.
+
+## Threads
+
+Compiles run one at a time. TinyCC keeps its parser in global variables, so
+khachon puts one lock around every call it makes into libtcc, and you can
+compile from any thread.
+
+Calling compiled C is not locked. A `static` or global variable in a C string
+is shared by every caller of that code, so C that isn't safe to call from two
+threads still isn't. Each `tcc/defn` and each `tcc/compile` gets its own
+globals.
+
+If something else in the process calls libtcc directly, it is outside the
+lock, and libtcc is not safe to use from two threads at once.
+
+## Memory
+
+The code of a `tcc/defn` is freed after the function has been redefined and
+nothing can call the old one any more. You can redefine a function all day at
+the nREPL. A function that linked the old one through `:externs` keeps it
+alive until that function is redefined too, and a call that is already in C
+finishes in the code it started in. The collector decides when, so a few old
+versions can stay for a while.
+
+`(tcc/stats)` shows the counts:
+
+```clojure
+(tcc/stats) ;;=> {:compiled 7, :freed 2, :live 5}
+```
+
+What khachon can't see:
+
+- A pointer you take out of a function and hand to C yourself, outside
+  `:externs`. Keep the function reachable for as long as C holds the pointer.
+- Memory that compiled C allocates with `malloc`. Free it in C.
+- A `:string` return value. The text is copied into a Jolt string and C's
+  pointer is not freed. For memory C allocated, return `:pointer`, read it,
+  and call the deallocator.
+
+## Requirements
+
+- macOS on Apple silicon. Linux is not done yet.
+- Jolt v0.8.36 or newer.
+- The Xcode command line tools, for `jolt native` and for C library headers
+  such as `string.h`.
+
+`jolt native` installs into `~/.local/opt/khachon/`, in a directory named for
+the TinyCC commit in `resources/khachon/tinycc.edn`. To use a libtcc built
+somewhere else, set `KHACHON_LIBTCC` to its `libtcc.dylib`. TinyCC's runtime
+files must be in a `tcc` directory beside it. The library has to be compiled
+from `libtcc.c` as one source file, as `jolt native` does it: a `libtcc.dylib`
+from TinyCC's own `make` crashes on the first compile on macOS.
+
+The build takes TinyCC's source from `KHACHON_TINYCC_SRC` if that is set,
+then from `~/dev/b12n-oss/TinyCC--tinycc` if it exists, and otherwise
+downloads the pinned commit.
+
+## Development
+
+```shell
+jolt native   # build libtcc
+jolt test     # run the tests
+jolt lint     # clj-kondo
+jolt env      # which libtcc would load
+```
+
+## License
+
+khachon is released under the [Eclipse Public License 2.0](LICENSE).
+
+TinyCC is not part of khachon. `jolt native` builds it on your machine from
+unmodified source, and khachon loads it as a separate library. TinyCC has the
+LGPL, and some of its runtime files have other terms. See [NOTICE](NOTICE)
+and the texts in `licenses/tinycc/`.
