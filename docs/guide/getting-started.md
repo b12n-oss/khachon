@@ -65,4 +65,4 @@ C headers work too. This gets the width of the terminal:
 ```
 
 The next page to read is [Writing C functions](usage.md), and
-[Examples](examples.md) has fifteen programs to run.
+[Examples](examples.md) has seventeen programs to run.

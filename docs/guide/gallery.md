@@ -1,8 +1,8 @@
 # Gallery
 
 What the examples make. `jolt gallery` draws every picture on this page from
-the examples' own code: the shader, life and scope frames come from their
-render functions, the waveforms from the synth's voices, and the plot from a function
+the examples' own code: the shader, life, boids, julia and scope frames come
+from their render functions, the waveforms from the synth's voices, and the plot from a function
 that `expr` compiled. Nothing is captured from the screen.
 
 ## A shader you edit while it runs
@@ -46,6 +46,33 @@ then to Day and Night (`B3678/S34678`). A cell is bright when it is born and
 turns green as it ages.
 
 <p align="center"><img src="../images/gallery/life.gif" alt="An animation of a cellular automaton: scattered yellow cells flicker under Life, grow into green mazes with bright edges under Maze, then break up under Day and Night" width="640"></p>
+
+## A flock
+
+`jolt examples:boids` flies 400 birds by three rules: move toward the birds
+you can see, match their heading, don't crowd. Here one flock goes through
+three sets of weights, called flock, swarm and scatter. In the window the
+mouse is a hawk, which a generated picture can't show.
+
+<p align="center"><img src="../images/gallery/boids.gif" alt="An animation of 400 yellow birds with short trails on dark green: they stream in groups, then ball up into tight swarms, then spread evenly across the picture" width="640"></p>
+
+Each bird is a C struct in an array Jolt owns, so Jolt can read one while C
+moves them all:
+
+```clojure
+(boids/bird birds 0)
+;; => {:x 184.03587, :y 2.5152993, :vx 1.0080006, :vy -1.0713072}
+```
+
+## A Julia set that follows the mouse
+
+`jolt examples:julia` colours each point by how soon it flies off when it is
+squared and added to a constant, over and over. In the window the constant
+follows the mouse. Here it goes once round a circle.
+
+<p align="center"><img src="../images/gallery/julia.gif" alt="An animation of a Julia set in blue and white on a sand-coloured ground, turning and changing shape from scattered dust to spirals to a connected fractal and back" width="640"></p>
+
+<p align="center"><img src="../images/gallery/julia.png" alt="A still Julia set: a chain of blue and white spirals across a sand-coloured ground" width="480"></p>
 
 ## An oscilloscope on the audio thread
 

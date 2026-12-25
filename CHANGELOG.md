@@ -15,6 +15,8 @@
   checked floor.
 - `life`, Conway's Life and its relatives with each rule written as C by Jolt,
   and `scope`, an oscilloscope that draws the synth as it plays.
+- `boids`, a flock whose birds are C structs that Jolt reads and writes in
+  place, and `julia`, a Julia set whose constant follows the mouse.
 - A gallery page in the guide, with pictures that `jolt gallery` draws from the
   examples' own code. Three of them are in the README.
 - `jolt examples:<name>` runs one example.

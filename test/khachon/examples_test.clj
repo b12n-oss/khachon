@@ -11,12 +11,14 @@
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
+            [khachon.examples.boids :as boids]
             [khachon.examples.brainfuck :as brainfuck]
             [khachon.examples.build-flags :as build-flags]
             [khachon.examples.checksum :as checksum]
             [khachon.examples.collatz :as collatz]
             [khachon.examples.counters :as counters]
             [khachon.examples.expr :as expr]
+            [khachon.examples.julia :as julia]
             [khachon.examples.life :as life]
             [khachon.examples.mandelbrot :as mandelbrot]
             [khachon.examples.primes :as primes]
@@ -185,3 +187,66 @@
               (is (contains? reds 23)))
             (finally (ffi/free picture)))))
       (finally (ffi/free scratch)))))
+
+(defn- pair-after
+  "Two birds after one step of a mood, read back from the C array."
+  [mood a b]
+  (let [birds (boids/flock 2)
+        {:keys [step!]} (boids/stepper (merge {:cohere 0.0 :align 0.0 :separate 0.0} mood))]
+    (try
+      (boids/set-bird! birds 0 a)
+      (boids/set-bird! birds 1 b)
+      (step! birds 2)
+      [(boids/bird birds 0) (boids/bird birds 1)]
+      (finally (ffi/free birds)))))
+
+(deftest boids-test
+  (testing "Jolt writes a bird into the C array and reads the same bird back"
+    (let [birds (boids/flock 3)]
+      (try
+        (boids/set-bird! birds 2 {:x 1.5 :y 2.5 :vx -0.5 :vy 0.25})
+        (is (= {:x 1.5 :y 2.5 :vx -0.5 :vy 0.25} (boids/bird birds 2)))
+        (is (= {:x 0.0 :y 0.0 :vx 0.0 :vy 0.0} (boids/bird birds 1)))
+        (finally (ffi/free birds)))))
+  (let [gap (fn [[a b]] (Math/abs (double (- (:x b) (:x a)))))
+        still (fn [x] {:x x :y 50.0 :vx 0.0 :vy 0.0})]
+    (testing "cohesion alone draws two birds in sight of each other together"
+      (is (< (gap (pair-after {:cohere 0.05} (still 100.0) (still 110.0))) 10.0)))
+    (testing "separation alone pushes two crowded birds apart"
+      (is (> (gap (pair-after {:separate 0.1} (still 100.0) (still 103.0))) 3.0)))
+    (testing "birds out of sight of each other are left alone"
+      (is (= 60.0 (gap (pair-after {:cohere 0.05 :separate 0.1} (still 100.0) (still 160.0)))))))
+  (testing "alignment alone turns two headings toward each other"
+    (let [[a b] (pair-after {:align 0.5}
+                            {:x 100.0 :y 50.0 :vx 1.5 :vy 0.0}
+                            {:x 105.0 :y 50.0 :vx 0.0 :vy 1.5})]
+      (is (pos? (+ (* (:vx a) (:vx b)) (* (:vy a) (:vy b)))))))
+  (testing "a bird flees a hawk beside it"
+    (let [birds (boids/flock 1)
+          {:keys [step!]} (boids/stepper {:cohere 0.0 :align 0.0 :separate 0.0})]
+      (try
+        (boids/set-bird! birds 0 {:x 100.0 :y 50.0 :vx 0.0 :vy 0.0})
+        (step! birds 1 [90.0 50.0])
+        (is (> (:x (boids/bird birds 0)) 100.0))
+        (finally (ffi/free birds))))))
+
+(deftest julia-test
+  (let [c (julia/constant)
+        {:keys [render]} (julia/renderer c)
+        draw (ffi/pointer-fn [:pointer :int :int :float] :void)
+        picture (ffi/alloc (* 4 32 18))
+        pixel (fn [x y] (mapv #(ffi/read picture :uint8 (+ % (* 4 (+ x (* 32 y))))) (range 3)))
+        ground [23 53 42]]
+    (try
+      (testing "with c at zero the set is a disc: the middle stays and a corner flies off"
+        (draw render picture 32 18 0.0)
+        (is (= ground (pixel 16 9)))
+        (is (not= ground (pixel 0 0))))
+      (testing "the C reads the constant Jolt wrote: far from zero, nothing stays"
+        (julia/set-c! c [2.0 2.0])
+        (draw render picture 32 18 0.0)
+        (is (not= ground (pixel 16 9))))
+      (testing "a place in the picture maps to the point of the plane shown there"
+        (is (= [0.0 0.0] (julia/pointer->c [160 90])))
+        (is (= [0.0 -1.3] (julia/pointer->c [160 0]))))
+      (finally (ffi/free picture) (ffi/free c)))))

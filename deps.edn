@@ -92,6 +92,10 @@
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.probe" *command-line-args*)}
   examples:shader {:doc "Example: A CPU shader in a raylib window (needs raylib); examples:shader [FILE] [SECONDS], and FILE is compiled again when it changes"
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.shader" *command-line-args*)}
+  examples:boids {:doc "Example: A flock of boids that flees the mouse, in a raylib window (needs raylib); examples:boids [SECONDS]"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.boids" *command-line-args*)}
+  examples:julia {:doc "Example: A Julia set steered with the mouse, in a raylib window (needs raylib); examples:julia [SECONDS]"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.julia" *command-line-args*)}
   examples:life {:doc "Example: Conway's Life and its relatives in a raylib window (needs raylib); examples:life [RULE] [SECONDS], with a rule such as B36/S23"
    :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.life" *command-line-args*)}
   examples:scope {:doc "Example: An oscilloscope that draws the synth's scale as it plays (needs raylib); `jolt examples:scope 0` runs it muted"

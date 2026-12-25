@@ -9,7 +9,7 @@
 (ns khachon.gallery
   "Draws the pictures in docs/images/gallery from the examples themselves.
   Run it with `jolt gallery`. Nothing is captured from the screen: the shader,
-  life and scope frames come from their own render functions, the waveforms
+  life, boids, julia and scope frames come from their own render functions, the waveforms
   from the synth's voices and the plot from a function expr compiled. Needs
   ImageMagick and gifsicle for the animations and stills."
   (:require [babashka.fs :as fs]
@@ -17,7 +17,9 @@
             [clojure.string :as str]
             [jolt.ffi :as ffi]
             [khachon.core :as tcc]
+            [khachon.examples.boids :as boids]
             [khachon.examples.expr :as expr]
+            [khachon.examples.julia :as julia]
             [khachon.examples.life :as life]
             [khachon.examples.scope :as scope]
             [khachon.examples.shader :as shader]
@@ -75,6 +77,44 @@
       (frame! raw render 0))
     (gif! raw 12 (fs/path out "life.gif"))
     (ffi/free cells)))
+
+(defn- boids-picture!
+  "One flock through the three moods, two steps a frame."
+  []
+  (let [raw (fs/path out "frames.rgba")
+        n boids/flock-size
+        birds (boids/flock n)
+        {:keys [render]} (boids/renderer birds n)]
+    (fs/delete-if-exists raw)
+    (boids/scatter! birds n 1)
+    (doseq [[_ weights] boids/moods
+            :let [{:keys [step!]} (boids/stepper weights)]
+            _ (range 24)]
+      (step! birds n)
+      (step! birds n)
+      (frame! raw render 0))
+    (gif! raw 15 (fs/path out "boids.gif"))
+    (ffi/free birds)))
+
+(defn- julia-pictures!
+  "The constant once round its circle, and one still."
+  []
+  (let [raw (fs/path out "frames.rgba")
+        c (julia/constant)
+        {:keys [render]} (julia/renderer c)
+        frames 48]
+    (fs/delete-if-exists raw)
+    (dotimes [i frames]
+      (julia/set-c! c (julia/circling (* 2 Math/PI (/ i (double frames)))))
+      (frame! raw render 0))
+    (gif! raw 15 (fs/path out "julia.gif"))
+    (julia/set-c! c [-0.8 0.156])
+    (frame! raw render 0)
+    (p/shell "magick" "-size" (str shader/width "x" shader/height) "-depth" "8" (str "rgba:" raw)
+             "-scale" "200%" "-define" "png:exclude-chunks=date,time"
+             (str (fs/path out "julia.png")))
+    (fs/delete raw)
+    (ffi/free c)))
 
 (defn- scope-picture!
   "The scope's trace for each voice at 440 Hz, four pictures in a square. The
@@ -193,6 +233,8 @@
   (fs/create-dirs out)
   (shader-pictures!)
   (life-picture!)
+  (boids-picture!)
+  (julia-pictures!)
   (scope-picture!)
   (waves-picture!)
   (plot-picture!)

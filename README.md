@@ -52,10 +52,11 @@ second function that uses a system header.
 ## Examples
 
 `jolt examples` runs eleven programs under `examples/`, and
-`jolt examples:<name>` runs one. Four more need raylib installed: `synth`
+`jolt examples:<name>` runs one. Six more need raylib installed: `synth`
 plays a scale through raylib's audio thread, `scope` draws that sound as it
-plays, `shader` draws a picture from C you can edit while it runs, and `life`
-runs Conway's Life and its relatives.
+plays, `shader` draws a picture from C you can edit while it runs, `life`
+runs Conway's Life and its relatives, `boids` flies a flock that flees the
+mouse, and `julia` is a Julia set you steer with it.
 [Examples](docs/guide/examples.md) describes each.
 
 <p align="center"><img src="docs/images/gallery/shader.gif" alt="An animation of four shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, a yellow and green checkerboard that turns as it slides, and a yellow ball bouncing in a circle over a checked floor" width="640"></p>
@@ -66,6 +67,14 @@ shadow by ray marching. Next is `life`, one grid handed
 from Life to Maze to Day and Night, each rule written as C by Jolt.
 
 <p align="center"><img src="docs/images/gallery/life.gif" alt="An animation of a cellular automaton: scattered yellow cells flicker under Life, grow into green mazes with bright edges under Maze, then break up under Day and Night" width="640"></p>
+
+Then `boids`, 400 birds held as C structs that Jolt reads in place, and
+`julia`, whose constant follows the mouse in the window.
+
+<p align="center">
+  <img src="docs/images/gallery/boids.gif" alt="An animation of 400 yellow birds with short trails on dark green: they stream in groups, then ball up into tight swarms, then spread evenly across the picture" width="400">
+  <img src="docs/images/gallery/julia.gif" alt="An animation of a Julia set in blue and white on a sand-coloured ground, turning and changing shape from scattered dust to spirals to a connected fractal and back" width="400">
+</p>
 
 Below, the four voices of `synth` and a Clojure form that `expr` compiled to
 C and plotted.

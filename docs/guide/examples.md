@@ -24,12 +24,14 @@ by Michiel Borkent. They run here with only the `require` changed.
 | `shader` | a picture computed per pixel in C, edited while its window is open | khachon |
 | `life` | Conway's Life and its relatives, with each rule written as C by Jolt | khachon |
 | `scope` | the synth drawn as it plays, from memory two pieces of C share | khachon |
+| `boids` | a flock whose birds are C structs that Jolt reads and writes in place | khachon |
+| `julia` | a Julia set whose constant follows the mouse | khachon |
 
 `synth` plays a scale in four waveforms. It needs raylib
 (`brew install raylib`), so `jolt examples` leaves it out. Run it with
 `jolt examples:synth`, or `jolt examples:synth 0` to run it muted.
 
-`shader`, `life` and `scope` need raylib too. A shader is a few C statements that set `r`, `g`
+`shader`, `life`, `scope`, `boids` and `julia` need raylib too. A shader is a few C statements that set `r`, `g`
 and `b` for one pixel from its place `u`, `v` and the time `t`. khachon
 compiles them into a loop over a 320 by 180 picture, and a raylib window
 draws it sixty times a second. `jolt examples:shader` cycles four built-in
@@ -62,8 +64,22 @@ ring because Jolt allocated it and named it to both through `:externs`.
 `jolt examples:scope` plays and draws, and `jolt examples:scope 0` draws
 without sound.
 
+`boids` is a flock of 400 birds. A bird is a C struct of four floats, and the
+flock is an array of them that Jolt allocated. C steps the array, and Jolt
+reads or changes a bird at its byte offsets, so nothing is copied either way.
+The weights of the three steering rules are written into the C as constants,
+which makes a new mood a new step function for the same birds.
+`jolt examples:boids` cycles three moods, and the mouse is a hawk the flock
+flees.
+
+`julia` draws a Julia set whose constant follows the mouse. The constant is
+two floats Jolt allocated: Jolt writes them from the pointer's place and the
+C reads them each frame. Until the mouse first moves, the constant goes round
+a circle by itself.
+
 The [gallery](gallery.md) has all four shaders moving, Life changing rules,
-the scope's traces, the synth's waveforms and a plot from `expr`.
+the flock, the Julia set, the scope's traces, the synth's waveforms and a
+plot from `expr`.
 
 ```clojure
 (print (mandelbrot))

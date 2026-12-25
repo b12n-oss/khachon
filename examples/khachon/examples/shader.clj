@@ -143,16 +143,20 @@
      return WindowShouldClose();
    }
    double seconds(void) { return GetTime(); }
+   /* Where the mouse is, in the picture's pixels. */
+   float pointer_x(void) { return GetMouseX() / (float) SCALE; }
+   float pointer_y(void) { return GetMouseY() / (float) SCALE; }
    void close_window(void) {
      UnloadTexture(texture);
      CloseWindow();
    }")
 
 (defn window
-  "Compiles the raylib side: {:open! f :frame! f :seconds f :close! f}.
-  frame! takes a :render pointer, draws one frame and returns true when the
-  window should close. A render function has the shape a shader has:
-  void render(unsigned char *rgba, int w, int h, float t)."
+  "Compiles the raylib side: {:open! f :frame! f :seconds f :pointer f
+  :close! f}. frame! takes a :render pointer, draws one frame and returns
+  true when the window should close. A render function has the shape a shader
+  has: void render(unsigned char *rgba, int w, int h, float t). pointer gives
+  the mouse's place as [x y] in the picture's pixels."
   ([] (window "khachon shader"))
   ([title]
    (let [prefix (or (System/getenv "RAYLIB_PREFIX") "/opt/homebrew")
@@ -166,6 +170,9 @@
          frame (ffi/pointer-fn [:pointer] :int)
          seconds (ffi/pointer-fn [] :double)
          close (ffi/pointer-fn [] :void)
+         coordinate (ffi/pointer-fn [] :float)
+         x-pointer (tcc/get-symbol code "pointer_x")
+         y-pointer (tcc/get-symbol code "pointer_y")
          open-pointer (tcc/get-symbol code "open_window")
          frame-pointer (tcc/get-symbol code "frame")
          seconds-pointer (tcc/get-symbol code "seconds")
@@ -173,6 +180,7 @@
      {:open! (fn [] (open open-pointer))
       :frame! (fn [render] (not (zero? (frame frame-pointer render))))
       :seconds (fn [] (seconds seconds-pointer))
+      :pointer (fn [] [(coordinate x-pointer) (coordinate y-pointer)])
       :close! (fn [] (close close-pointer))})))
 
 (defn- try-shader
