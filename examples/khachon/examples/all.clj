@@ -8,12 +8,15 @@
 
 (ns khachon.examples.all
   "Runs every example in turn. `jolt examples` calls this."
-  (:require [khachon.examples.build-flags :as build-flags]
+  (:require [khachon.examples.brainfuck :as brainfuck]
+            [khachon.examples.build-flags :as build-flags]
             [khachon.examples.checksum :as checksum]
             [khachon.examples.collatz :as collatz]
             [khachon.examples.counters :as counters]
+            [khachon.examples.expr :as expr]
             [khachon.examples.mandelbrot :as mandelbrot]
             [khachon.examples.primes :as primes]
+            [khachon.examples.probe :as probe]
             [khachon.examples.sort :as sort]
             [khachon.examples.terminal-width :as terminal-width]))
 
@@ -25,7 +28,10 @@
    ["primes" primes/-main]
    ["counters" counters/-main]
    ["checksum" checksum/-main]
-   ["build-flags" build-flags/-main]])
+   ["build-flags" build-flags/-main]
+   ["brainfuck" brainfuck/-main]
+   ["expr" expr/-main]
+   ["probe" probe/-main]])
 
 (defn -main [& _]
   (doseq [[title run] examples]

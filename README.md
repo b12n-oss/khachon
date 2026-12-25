@@ -80,6 +80,9 @@ by Michiel Borkent. They run here with only the `require` changed.
 | `counters` | `static` state, separate for each `tcc/defn` | khachon |
 | `build-flags` | one C string built twice with `:defines` | khachon |
 | `primes` | the same loop in Jolt and in C, timed | khachon |
+| `brainfuck` | a Brainfuck program turned into C text, then compiled and run | khachon |
+| `expr` | a Clojure form like `(+ (* x x) (sin x))` compiled to a C function | khachon |
+| `probe` | `sizeof`, `offsetof` and macro values, asked of the C compiler | khachon |
 
 ```clojure
 (print (mandelbrot))

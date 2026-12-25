@@ -10,14 +10,18 @@
   "Each example under examples/ gives the answer its README entry shows."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]
+            [khachon.examples.brainfuck :as brainfuck]
             [khachon.examples.build-flags :as build-flags]
             [khachon.examples.checksum :as checksum]
             [khachon.examples.collatz :as collatz]
             [khachon.examples.counters :as counters]
+            [khachon.examples.expr :as expr]
             [khachon.examples.mandelbrot :as mandelbrot]
             [khachon.examples.primes :as primes]
+            [khachon.examples.probe :as probe]
             [khachon.examples.sort :as sort]
-            [khachon.examples.terminal-width :as terminal-width]))
+            [khachon.examples.terminal-width :as terminal-width])
+  (:import [clojure.lang ExceptionInfo]))
 
 (deftest mandelbrot-test
   (let [lines (str/split-lines (mandelbrot/mandelbrot))]
@@ -50,3 +54,20 @@
 
 (deftest build-flags-test
   (is (= [42 210] [(build-flags/doubled 21) (build-flags/tenfold 21)])))
+
+(deftest brainfuck-test
+  (is (= "ABCDEFGHIJKLMNOPQRSTUVWXYZ" (brainfuck/run brainfuck/alphabet)))
+  (is (= "khachon\n" (brainfuck/run (brainfuck/program-for "khachon\n"))))
+  (is (thrown-with-msg? ExceptionInfo #"brackets" (brainfuck/run "+[")))
+  (is (thrown-with-msg? ExceptionInfo #"brackets" (brainfuck/run "]+["))))
+
+(deftest expr-test
+  (is (= "((x * x) + sin(x))" (expr/c-expr '(+ (* x x) (sin x)))))
+  (let [f (expr/compile-fn '(- (pow x 3) (/ x 2) 1))]
+    (is (= [-1.0 -0.5 6.0] (map f [0 1 2]))))
+  (is (thrown-with-msg? ExceptionInfo #"can't compile" (expr/c-expr '(launch x)))))
+
+(deftest probe-test
+  (is (= 8 (probe/c-sizeof "struct winsize" "sys/ioctl.h")))
+  (is (= 2 (probe/c-offsetof "struct winsize" "ws_col" "sys/ioctl.h")))
+  (is (= 4 (probe/c-value "1 << 2"))))
