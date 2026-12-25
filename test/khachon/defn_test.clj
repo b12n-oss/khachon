@@ -123,7 +123,11 @@
     ;; One state is the live churn. Jolt keeps a few more reachable for a
     ;; while (2 to 4 measured, the same after 2400 redefinitions as after
     ;; 200), so the bound is a handful and not exactly one.
-    (is (settle! #(<= (:live (tcc/stats)) (+ before 8))))))
+    ;; The count goes in the assertion itself, so a failure says how many
+    ;; states were still live and not only that the bound didn't hold.
+    (settle! #(<= (:live (tcc/stats)) (+ before 8)))
+    (let [left (- (:live (tcc/stats)) before)]
+      (is (<= left 8)))))
 
 (defn- freed-flag
   "The atom that turns true when the code behind the var sym is freed. Only
