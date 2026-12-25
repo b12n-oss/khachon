@@ -6,18 +6,18 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples-test
+(ns khachon.examples-test
   "Each example under examples/ gives the answer its README entry shows."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]
-            [net.b12n.khachon.examples.build-flags :as build-flags]
-            [net.b12n.khachon.examples.checksum :as checksum]
-            [net.b12n.khachon.examples.collatz :as collatz]
-            [net.b12n.khachon.examples.counters :as counters]
-            [net.b12n.khachon.examples.mandelbrot :as mandelbrot]
-            [net.b12n.khachon.examples.primes :as primes]
-            [net.b12n.khachon.examples.sort :as sort]
-            [net.b12n.khachon.examples.terminal-width :as terminal-width]))
+            [khachon.examples.build-flags :as build-flags]
+            [khachon.examples.checksum :as checksum]
+            [khachon.examples.collatz :as collatz]
+            [khachon.examples.counters :as counters]
+            [khachon.examples.mandelbrot :as mandelbrot]
+            [khachon.examples.primes :as primes]
+            [khachon.examples.sort :as sort]
+            [khachon.examples.terminal-width :as terminal-width]))
 
 (deftest mandelbrot-test
   (let [lines (str/split-lines (mandelbrot/mandelbrot))]

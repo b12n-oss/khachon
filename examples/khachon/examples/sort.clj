@@ -6,11 +6,11 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.sort
+(ns khachon.examples.sort
   "Sort an array with C's qsort, with the order decided by a Jolt function.
   C calls back into Jolt for every comparison."
   (:require [jolt.ffi :as ffi]
-            [net.b12n.khachon.core :as tcc]))
+            [khachon.core :as tcc]))
 
 (defn by-last-digit
   "Orders ints by their last digit, then by value."

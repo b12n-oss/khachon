@@ -1,9 +1,9 @@
 # One loop, eight ways to run it
 
 The loop counts the primes below 2,000,000 by trial division and answers
-148,933. `net/b12n/khachon/bench/primes.clj` is plain Clojure with no
+148,933. `khachon/bench/primes.clj` is plain Clojure with no
 dependencies, so the same file runs on Jolt, babashka and the JVM.
-`net/b12n/khachon/bench/tcc.clj` has the loop in C for khachon, and `primes.c`
+`khachon/bench/tcc.clj` has the loop in C for khachon, and `primes.c`
 is that C as a standalone program for the system compiler.
 
 Measured on 2026-12-25 on an Apple M1 Pro: jolt v0.8.36, babashka v1.13.230,
@@ -96,12 +96,12 @@ From the khachon checkout, after `jolt native`:
 ```shell
 jolt bench                                       # Jolt, then khachon's C
 
-jolt -A:bench script -m net.b12n.khachon.bench.primes
-jolt -A:bench build -m net.b12n.khachon.bench.primes -o target/bench/primes-jolt
-jolt -A:bench build -m net.b12n.khachon.bench.tcc -o target/bench/tcc-jolt
+jolt -A:bench script -m khachon.bench.primes
+jolt -A:bench build -m khachon.bench.primes -o target/bench/primes-jolt
+jolt -A:bench build -m khachon.bench.tcc -o target/bench/tcc-jolt
 
-bb -cp bench -m net.b12n.khachon.bench.primes 2000000 1
-clojure -Sdeps '{:paths ["bench"]}' -M -m net.b12n.khachon.bench.primes
+bb -cp bench -m khachon.bench.primes 2000000 1
+clojure -Sdeps '{:paths ["bench"]}' -M -m khachon.bench.primes
 
 mkdir -p target/bench
 cc -O0 bench/primes.c -o target/bench/primes-O0 && target/bench/primes-O0

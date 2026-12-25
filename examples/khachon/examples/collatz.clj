@@ -6,10 +6,10 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.collatz
+(ns khachon.examples.collatz
   "The Quickstart function: how many steps the Collatz rule takes to bring a
   number down to 1. Halve an even number, and turn an odd n into 3n + 1."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (tcc/defn collatz-steps [:long] :int
   "int collatz_steps(long n) {

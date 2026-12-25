@@ -9,10 +9,10 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.defn-test
+(ns khachon.defn-test
   (:require [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
-            [net.b12n.khachon.core :as tcc])
+            [khachon.core :as tcc])
   (:import [clojure.lang ExceptionInfo]))
 
 (tcc/defn add
@@ -42,10 +42,10 @@
 (defn- call
   "Calls the current value of the var sym in this namespace."
   [sym & args]
-  (apply (deref (ns-resolve 'net.b12n.khachon.defn-test sym)) args))
+  (apply (deref (ns-resolve 'khachon.defn-test sym)) args))
 
 (defmacro ^:private in-this-ns [& body]
-  `(binding [*ns* (the-ns 'net.b12n.khachon.defn-test)] ~@body))
+  `(binding [*ns* (the-ns 'khachon.defn-test)] ~@body))
 
 (deftest defn-test
   (testing "a C function is callable from Clojure"
@@ -84,7 +84,7 @@
   (testing "C calls the old function until its defn is evaluated again"
     (in-this-ns
       (let [callee #(eval `(tcc/defn ~'callee [] :int ~(str "int callee(void) { return " % "; }")))
-            caller #(eval '(net.b12n.khachon.core/defn caller {:externs {"callee" callee}} [] :int
+            caller #(eval '(khachon.core/defn caller {:externs {"callee" callee}} [] :int
                              "int callee(void); int caller(void) { return callee(); }"))]
         (callee 1)
         (caller)
@@ -129,23 +129,23 @@
   "The atom that turns true when the code behind the var sym is freed. Only
   the atom is returned, so holding it keeps nothing alive."
   [sym]
-  (::tcc/closed (::tcc/code (meta (deref (ns-resolve 'net.b12n.khachon.defn-test sym))))))
+  (::tcc/closed (::tcc/code (meta (deref (ns-resolve 'khachon.defn-test sym))))))
 
 (deftest externs-keep-old-code-alive-test
   (in-this-ns
-    (eval '(net.b12n.khachon.core/defn callee2 [] :int "int callee2(void) { return 1; }"))
-    (eval '(net.b12n.khachon.core/defn caller2 {:externs {"callee2" callee2}} [] :int
+    (eval '(khachon.core/defn callee2 [] :int "int callee2(void) { return 1; }"))
+    (eval '(khachon.core/defn caller2 {:externs {"callee2" callee2}} [] :int
              "int callee2(void); int caller2(void) { return callee2(); }")))
   (let [old-callee (freed-flag 'callee2)
         old-caller (freed-flag 'caller2)]
     (in-this-ns
-      (eval '(net.b12n.khachon.core/defn callee2 [] :int "int callee2(void) { return 2; }")))
+      (eval '(khachon.core/defn callee2 [] :int "int callee2(void) { return 2; }")))
     (settle! (constantly false))
     (testing "the caller keeps the code it linked against alive, and still runs it"
       (is (false? @old-callee))
       (is (= [2 1] [(call 'callee2) (call 'caller2)])))
     (in-this-ns
-      (eval '(net.b12n.khachon.core/defn caller2 {:externs {"callee2" callee2}} [] :int
+      (eval '(khachon.core/defn caller2 {:externs {"callee2" callee2}} [] :int
                "int callee2(void); int caller2(void) { return callee2(); }")))
     (testing "once the caller is redefined, the old caller and the old callee are freed"
       (is (= 2 (call 'caller2)))
@@ -160,7 +160,7 @@
                     ;; Redefine the function that is running right now, then
                     ;; give the collector every chance to free its old code.
                     (in-this-ns
-                      (eval '(net.b12n.khachon.core/defn looper [:int] :int
+                      (eval '(khachon.core/defn looper [:int] :int
                                "int looper(int n) { return 1000; }")))
                     (settle! (constantly false)))
                   x)

@@ -9,13 +9,13 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.core-test
+(ns khachon.core-test
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
-            [net.b12n.khachon.core :as tcc])
+            [khachon.core :as tcc])
   (:import [clojure.lang ExceptionInfo]))
 
 (defmacro run
@@ -137,8 +137,8 @@
   (testing "after a failed load, the next use tries again, so `jolt native` then retry works in one REPL"
     ;; A process of its own: this one has loaded libtcc already.
     (let [form '(do (require '[jolt.ffi :as ffi]
-                             '[net.b12n.khachon.core :as tcc]
-                             '[net.b12n.khachon.native :as native])
+                             '[khachon.core :as tcc]
+                             '[khachon.native :as native])
                     (let [real native/load!
                           calls (atom 0)
                           compile-one #(ffi/with-open [arena (ffi/confined-arena)]

@@ -6,7 +6,7 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.native
+(ns khachon.native
   "Finds the libtcc that `jolt native` built, and loads it.
 
   libtcc is a separate shared library. TinyCC is LGPL, so khachon never links

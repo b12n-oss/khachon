@@ -6,7 +6,7 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.bench.primes
+(ns khachon.bench.primes
   "Counts the primes below a limit by trial division. Plain Clojure with no
   dependencies, so the same file runs on Jolt, babashka and the JVM.")
 

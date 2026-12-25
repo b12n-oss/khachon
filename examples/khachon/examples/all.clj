@@ -6,16 +6,16 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.all
+(ns khachon.examples.all
   "Runs every example in turn. `jolt examples` calls this."
-  (:require [net.b12n.khachon.examples.build-flags :as build-flags]
-            [net.b12n.khachon.examples.checksum :as checksum]
-            [net.b12n.khachon.examples.collatz :as collatz]
-            [net.b12n.khachon.examples.counters :as counters]
-            [net.b12n.khachon.examples.mandelbrot :as mandelbrot]
-            [net.b12n.khachon.examples.primes :as primes]
-            [net.b12n.khachon.examples.sort :as sort]
-            [net.b12n.khachon.examples.terminal-width :as terminal-width]))
+  (:require [khachon.examples.build-flags :as build-flags]
+            [khachon.examples.checksum :as checksum]
+            [khachon.examples.collatz :as collatz]
+            [khachon.examples.counters :as counters]
+            [khachon.examples.mandelbrot :as mandelbrot]
+            [khachon.examples.primes :as primes]
+            [khachon.examples.sort :as sort]
+            [khachon.examples.terminal-width :as terminal-width]))
 
 (def examples
   [["mandelbrot" mandelbrot/-main]

@@ -6,13 +6,13 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.native-test
+(ns khachon.native-test
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [net.b12n.khachon.native :as native])
+            [khachon.native :as native])
   (:import [clojure.lang ExceptionInfo]))
 
 (deftest find-library-test
@@ -40,7 +40,7 @@
       (let [installed (:path (native/find-library {}))
             {:keys [out err exit]} (p/shell {:out :string :err :string :continue true
                                              :extra-env {"KHACHON_TINYCC_SRC" (str dir)}}
-                                            "jolt" "-A:dev" "-m" "net.b12n.khachon.native-build")]
+                                            "jolt" "-A:dev" "-m" "khachon.native-build")]
         (is (not (zero? exit)))
         (is (str/includes? (str out err) (subs (:sha native/pin) 0 12)))
         (is (.exists (io/file installed)))))))

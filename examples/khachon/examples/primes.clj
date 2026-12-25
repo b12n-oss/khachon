@@ -6,11 +6,11 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.primes
+(ns khachon.examples.primes
   "Count the primes below a limit, in Jolt and in C, and time both. Don't
   expect much from moving a loop like this: TinyCC compiles fast and doesn't
   optimise, and Jolt compiles its own loops to native code."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (defn count-primes [limit]
   (loop [n 2 total 0]

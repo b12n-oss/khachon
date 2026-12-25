@@ -9,13 +9,13 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.mandelbrot
+(ns khachon.examples.mandelbrot
   "Draw the Mandelbrot set as text.
 
   From the Examples section of babashka.tinycc's README,
   https://github.com/babashka/babashka.tinycc#examples
   Copyright (c) 2026 Michiel Borkent, MIT License. Only the require changed."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (tcc/defn mandelbrot [] :string
   "char *mandelbrot(void) {

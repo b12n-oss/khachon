@@ -6,10 +6,10 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.checksum
+(ns khachon.examples.checksum
   "Link a system library. :libraries names zlib, and the C code calls its
   crc32 through the library's own header."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (tcc/defn checksum
   {:libraries ["z"]}

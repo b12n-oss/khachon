@@ -6,10 +6,10 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.build-flags
+(ns khachon.examples.build-flags
   "Set a preprocessor symbol from Jolt with :defines, so one C string builds
   two different functions."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (def source
   "int scale(int x) { return x * FACTOR; }")

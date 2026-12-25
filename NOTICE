@@ -11,15 +11,15 @@ babashka.tinycc
   Copyright (c) 2026 Michiel Borkent
   MIT License, see licenses/babashka.tinycc/LICENSE
   Ported from its sources:
-    src/net/b12n/khachon/core.clj           src/babashka/tinycc.clj
-    src/net/b12n/khachon/raw.clj            src/babashka/tinycc.clj (the libtcc
-                                            and locale bindings)
-    dev/net/b12n/khachon/native_build.clj   bb/native.clj
-    test/net/b12n/khachon/core_test.clj     test/babashka/tinycc_test.clj
-    test/net/b12n/khachon/defn_test.clj     test/babashka/tinycc_test.clj
+    src/khachon/core.clj           src/babashka/tinycc.clj
+    src/khachon/raw.clj            src/babashka/tinycc.clj (the libtcc and
+                                   locale bindings)
+    dev/khachon/native_build.clj   bb/native.clj
+    test/khachon/core_test.clj     test/babashka/tinycc_test.clj
+    test/khachon/defn_test.clj     test/babashka/tinycc_test.clj
   Taken from its README, with only the require changed:
-    examples/net/b12n/khachon/examples/mandelbrot.clj       Examples
-    examples/net/b12n/khachon/examples/terminal_width.clj   Examples
+    examples/khachon/examples/mandelbrot.clj       Examples
+    examples/khachon/examples/terminal_width.clj   Examples
 
 Jolt
   https://github.com/jolt-lang/jolt
@@ -42,7 +42,7 @@ khachon loads TinyCC's libtcc at run time as a separate shared library. It
 ships none of TinyCC's code. `jolt native` builds the library on your machine
 from unmodified TinyCC source, at the commit in resources/khachon/tinycc.edn,
 and writes that commit's URL to a SOURCE file beside the build. The build
-script is dev/net/b12n/khachon/native_build.clj.
+script is dev/khachon/native_build.clj.
 
 TinyCC, https://repo.or.cz/tinycc.git
 Copyright (c) 2001-2004 Fabrice Bellard and the TinyCC contributors

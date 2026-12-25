@@ -9,13 +9,13 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.examples.terminal-width
+(ns khachon.examples.terminal-width
   "Use a macro and a struct from a C header to get the width of the terminal.
 
   From the Examples section of babashka.tinycc's README,
   https://github.com/babashka/babashka.tinycc#examples
   Copyright (c) 2026 Michiel Borkent, MIT License. Only the require changed."
-  (:require [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.core :as tcc]))
 
 (tcc/defn terminal-width [] :int
   "#include <sys/ioctl.h>

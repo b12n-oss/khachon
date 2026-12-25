@@ -6,17 +6,17 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.test-runner
+(ns khachon.test-runner
   "Runs every khachon test namespace listed in test-namespaces, and exits
   non-zero on any failure or error. A new test namespace is added to the
   vector."
   (:require [clojure.test :as t]))
 
 (def test-namespaces
-  '[net.b12n.khachon.core-test
-    net.b12n.khachon.defn-test
-    net.b12n.khachon.examples-test
-    net.b12n.khachon.native-test])
+  '[khachon.core-test
+    khachon.defn-test
+    khachon.examples-test
+    khachon.native-test])
 
 (defn -main [& _]
   (apply require test-namespaces)

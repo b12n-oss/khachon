@@ -9,16 +9,16 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.raw
+(ns khachon.raw
   "The libtcc functions khachon calls, under their C names in kebab-case, and
   two libc functions for the locale fix.
 
   Don't call these from your own code. TinyCC keeps its parser state in
   globals and only its compile step takes a lock, so two threads here can
-  corrupt each other. net.b12n.khachon.core puts one lock around every call.
+  corrupt each other. khachon.core puts one lock around every call.
 
   Each binding resolves its symbol on the first call, after
-  net.b12n.khachon.native/load! has loaded the library."
+  khachon.native/load! has loaded the library."
   (:require [jolt.ffi :as ffi]))
 
 (def tcc-new (ffi/cfn "tcc_new" [] :pointer))

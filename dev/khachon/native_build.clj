@@ -9,7 +9,7 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.native-build
+(ns khachon.native-build
   "Builds libtcc and TinyCC's runtime files from the pinned commit. Run it
   with `jolt native`.
 
@@ -26,7 +26,7 @@
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
             [clojure.string :as str]
-            [net.b12n.khachon.native :as native]))
+            [khachon.native :as native]))
 
 (def ^:private macos-sdks
   ["/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"

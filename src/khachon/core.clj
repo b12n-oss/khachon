@@ -9,7 +9,7 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.core
+(ns khachon.core
   "Compiles C code in memory with TinyCC and hands back what it defines.
 
   Every call into libtcc happens under one lock, so compiles run one at a
@@ -18,8 +18,8 @@
   (:refer-clojure :exclude [compile defn])
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [net.b12n.khachon.native :as native]
-            [net.b12n.khachon.raw :as raw]))
+            [khachon.native :as native]
+            [khachon.raw :as raw]))
 
 ;; TinyCC parses and generates code through global variables. Its own
 ;; semaphore covers tcc_compile only, and is itself created by an unguarded
@@ -124,7 +124,7 @@
 
   Prints compiler warnings to *err*. Throws with the compiler's messages when
   src does not compile: the ex-data has :type
-  :net.b12n.khachon.core/compile-error, :src and :messages. An option key
+  :khachon.core/compile-error, :src and :messages. An option key
   outside the list throws too."
   ([arena src] (compile arena src nil))
   ([arena src opts]

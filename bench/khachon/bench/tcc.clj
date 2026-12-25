@@ -6,10 +6,10 @@
 ;;
 ;; SPDX-License-Identifier: EPL-2.0
 
-(ns net.b12n.khachon.bench.tcc
+(ns khachon.bench.tcc
   "The same count in C, compiled by khachon when this namespace loads."
-  (:require [net.b12n.khachon.bench.primes :as primes]
-            [net.b12n.khachon.core :as tcc]))
+  (:require [khachon.bench.primes :as primes]
+            [khachon.core :as tcc]))
 
 (tcc/defn count-primes-c [:int] :int
   "int count_primes_c(int limit) {

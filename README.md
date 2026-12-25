@@ -31,7 +31,7 @@ dependency, then write a function in C and call it. This one counts how many
 steps the Collatz rule takes to bring a number down to 1:
 
 ```clojure
-(require '[net.b12n.khachon.core :as tcc])
+(require '[khachon.core :as tcc])
 
 (tcc/defn collatz-steps [:long] :int
   "int collatz_steps(long n) {
@@ -64,7 +64,7 @@ C headers work too. This gets the width of the terminal:
 
 The programs in `examples/` each have a `-main`. Run them all with
 `jolt examples`, or one with
-`jolt -A:examples -m net.b12n.khachon.examples.mandelbrot`.
+`jolt -A:examples -m khachon.examples.mandelbrot`.
 
 The first two are from the
 [Examples section of babashka.tinycc's README](https://github.com/babashka/babashka.tinycc#examples),
@@ -160,7 +160,7 @@ binary, babashka, the JVM and the system C compiler, side by side.
 
 ```clojure
 (require '[jolt.ffi :as ffi]
-         '[net.b12n.khachon.core :as tcc])
+         '[khachon.core :as tcc])
 
 (tcc/defn add
   "Adds two ints."
@@ -264,7 +264,7 @@ C that doesn't compile throws an exception with the compiler's message:
 ```
 
 The `ex-data` has the messages in `:messages`, the code in `:src`, and
-`:net.b12n.khachon.core/compile-error` as `:type`. Warnings are printed to
+`:khachon.core/compile-error` as `:type`. Warnings are printed to
 `*err*`.
 
 An error while C code runs, such as the use of an invalid pointer, can stop

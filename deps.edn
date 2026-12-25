@@ -1,7 +1,7 @@
 {:paths ["src" "resources"]
 
  ;; No :deps and no :jolt/native entry. libtcc has no fixed install path, so
- ;; net.b12n.khachon.native finds the dylib `jolt native` built and loads it
+ ;; khachon.native finds the dylib `jolt native` built and loads it
  ;; on first use.
 
  :aliases {:test     {:extra-paths ["test" "examples"]}
@@ -12,17 +12,17 @@
  ;; Run these with `jolt <task>`.
  :tasks
  {native {:doc "Build libtcc from the pinned TinyCC commit into ~/.local/opt/khachon (needs cc and git)"
-          :task (shell "jolt" "-A:dev" "-m" "net.b12n.khachon.native-build")}
+          :task (shell "jolt" "-A:dev" "-m" "khachon.native-build")}
   test   {:doc "Run the tests (needs `jolt native` first)"
-          :task (shell "jolt" "-A:test" "-m" "net.b12n.khachon.test-runner")}
+          :task (shell "jolt" "-A:test" "-m" "khachon.test-runner")}
   examples {:doc "Run every example under examples/ (needs `jolt native` first)"
-            :task (shell "jolt" "-A:examples" "-m" "net.b12n.khachon.examples.all")}
+            :task (shell "jolt" "-A:examples" "-m" "khachon.examples.all")}
   bench  {:doc "Time the prime count in Jolt and in C compiled by khachon (bench/README.md has the other runtimes)"
-          :task (do (shell "jolt" "-A:bench" "-m" "net.b12n.khachon.bench.primes")
-                    (shell "jolt" "-A:bench" "-m" "net.b12n.khachon.bench.tcc"))}
+          :task (do (shell "jolt" "-A:bench" "-m" "khachon.bench.primes")
+                    (shell "jolt" "-A:bench" "-m" "khachon.bench.tcc"))}
   check  {:doc "Compile every namespace"
-          :task (shell "jolt" "-A:test" "-e" "(require 'net.b12n.khachon.native 'net.b12n.khachon.raw 'net.b12n.khachon.core) (println :all-namespaces-compile)")}
+          :task (shell "jolt" "-A:test" "-e" "(require 'khachon.native 'khachon.raw 'khachon.core) (println :all-namespaces-compile)")}
   lint   {:doc "clj-kondo over src, dev and test; exits non-zero on any finding"
           :task (shell "clj-kondo" "--lint" "src" "dev" "test" "examples" "bench")}
   env    {:doc "Show which libtcc khachon would load"
-          :task (shell "jolt" "-e" "(require 'net.b12n.khachon.native) (prn (net.b12n.khachon.native/find-library))")}}}
+          :task (shell "jolt" "-e" "(require 'khachon.native) (prn (khachon.native/find-library))")}}}
