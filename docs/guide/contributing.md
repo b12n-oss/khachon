@@ -15,6 +15,10 @@ jolt examples # eleven programs that should all run
 [Development](development.md) lists every task. The tests need `jolt native`
 first, since they compile real C.
 
+CI runs the same four commands on every push to `main` and every pull
+request: the lint on Linux, and the build, tests and examples on a macOS
+arm64 runner. The workflow is `.github/workflows/ci.yml`.
+
 ## What a change needs
 
 - A test that fails without it. Tests that open no window and play no sound

@@ -1,0 +1,94 @@
+name: ci
+
+# Every check a change has to pass. Each step is a `jolt <task>` from
+# deps.edn, so a failure here reproduces with the same command on a laptop.
+#
+# The last job, `ci ok`, fails unless every job before it passed, so a branch
+# rule on main can require that one status and stay as it is when jobs change.
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # The Jolt release the jobs run on. Move it in a reviewed commit, not by
+  # tracking the latest, so a Jolt release can't turn a quiet tree red.
+  JOLT_VERSION: "0.8.36"
+
+jobs:
+  lint:
+    name: clj-kondo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up clj-kondo
+        uses: DeLaGuardo/setup-clojure@13.6.1
+        with:
+          clj-kondo: latest
+
+      - name: Install jolt
+        uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.JOLT_VERSION }}
+
+      # clj-kondo exits 2 on a warning and 3 on an error, so this fails on any
+      # finding.
+      - name: jolt lint
+        run: jolt lint
+
+  # khachon runs on macOS arm64 only, so this is the one platform tested.
+  # `jolt native` fetches TinyCC at its pinned commit and builds libtcc with
+  # the runner's Xcode tools. The tests compile real C through it. The
+  # examples that need raylib are left out, as they are in `jolt examples`.
+  test:
+    name: native build, tests and examples (macOS arm64)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install jolt
+        uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.JOLT_VERSION }}
+
+      - name: The runner is arm64
+        run: test "$(uname -m)" = arm64
+
+      - name: jolt native
+        run: jolt native
+
+      - name: jolt env
+        run: jolt env
+
+      - name: jolt test
+        run: jolt test
+
+      - name: jolt examples
+        run: jolt examples
+
+  ok:
+    name: ci ok
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$RESULTS" | jq -r 'to_entries[] | select(.value.result != "success") | .key' | tr '\n' ' ')
+          if [ -n "$bad" ]; then echo "::error::not passed: $bad"; exit 1; fi
+          echo "every job passed"

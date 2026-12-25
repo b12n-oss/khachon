@@ -19,6 +19,8 @@
   place, and `julia`, a Julia set whose constant follows the mouse.
 - A home page for the docs site, `docs/templates/home.html`, with the gallery's
   pictures on it.
+- A CI workflow that lints, builds libtcc, and runs the tests and examples on
+  macOS arm64.
 - A gallery page in the guide, with pictures that `jolt gallery` draws from the
   examples' own code. Three of them are in the README.
 - `jolt examples:<name>` runs one example.
