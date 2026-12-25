@@ -29,8 +29,9 @@ jolt site:clean   # delete _site/
 
 The site is built by [docs-engine](https://github.com/jlt-commons/docs-engine),
 which the tasks look for at `$JLT_DOCS_ENGINE`, then
-`~/dev/jlt-commons/docs-engine`, then `../docs-engine`. It isn't published
-anywhere.
+`~/dev/jlt-commons/docs-engine`, then `../docs-engine`. The `site` workflow
+builds it on every push and publishes `main` to
+<https://b12n-oss.github.io/khachon/>.
 
 The home page is `docs/templates/home.html`, a template that extends the
 engine's own page. The guide's first page, `index.md`, is under Docs. The

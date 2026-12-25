@@ -1,0 +1,113 @@
+name: site
+
+# Builds the documentation site on every pull request and push to main, and
+# publishes it to GitHub Pages from main once that is switched on. The
+# generator is jlt-commons/docs-engine. This repo owns the content under
+# docs/guide, the templates under docs/templates and the config in
+# docs/site.edn.
+#
+# The engine is pinned to a tag, so a change over there can't break these
+# docs without someone choosing it.
+#
+# Publishing needs two things: GitHub Pages enabled on the repo with
+# "GitHub Actions" as its source, and the PUBLISH_SITE repository variable
+# set to "true". Without both, this workflow only checks that the site
+# builds.
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploys must not race, so a run on main is never cancelled. Pull request
+# builds cancel their own earlier runs.
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  DOCS_ENGINE_REF: v0.4.8
+  JOLT_VERSION: "0.8.36"
+  BASE_PATH: /khachon
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the docs engine
+        uses: actions/checkout@v7
+        with:
+          repository: jlt-commons/docs-engine
+          ref: ${{ env.DOCS_ENGINE_REF }}
+          path: .docs-engine
+
+      - name: Install jolt
+        uses: jlt-commons/setup-jolt@v1
+        with:
+          version: ${{ env.JOLT_VERSION }}
+
+      - name: Build
+        working-directory: .docs-engine
+        run: jolt run build "$GITHUB_WORKSPACE"
+
+      # Each check names a symptom a reader would otherwise have to diagnose
+      # from a rendered page.
+      - name: Check the build
+        run: |
+          set -euo pipefail
+          out=_site
+
+          test -f "$out/index.html"            || { echo "no home page generated"; exit 1; }
+          test -f "$out/guide/index.html"      || { echo "no guide page generated"; exit 1; }
+          test -f "$out/guide/gallery.html"    || { echo "no gallery page generated"; exit 1; }
+          test -f "$out/css/screen.css"        || { echo "the engine's static assets are missing"; exit 1; }
+          test -f "$out/branding/khachon.css"  || { echo "khachon's colours are missing"; exit 1; }
+          test -f "$out/images/gallery/shader.gif" || { echo "the gallery pictures are missing"; exit 1; }
+          test -f "$out/404.html"              || { echo "no 404 page generated"; exit 1; }
+
+          grep -q 'k-hero' "$out/index.html" \
+            || { echo "the home page isn't docs/templates/home.html"; exit 1; }
+          for page in "$out"/index.html "$out"/404.html "$out"/guide/*.html; do
+            grep -q 'branding/khachon.css' "$page" \
+              || { echo "$page doesn't load khachon's colours"; exit 1; }
+          done
+
+          ! grep -rq '{{site-base}}' "$out"/index.html "$out"/404.html "$out"/guide/*.html \
+            || { echo "unrendered template variable"; exit 1; }
+
+          # Served at b12n-oss.github.io/khachon/, a root-absolute URL would
+          # load the organization site's file instead of this project's.
+          if grep -ohE '(href|src)="/[^"]*"' "$out"/index.html "$out"/404.html "$out"/guide/*.html \
+               | grep -vE "=\"$BASE_PATH/"; then
+            echo "the URLs above escape $BASE_PATH and would resolve against the org site"
+            exit 1
+          fi
+
+          echo "build looks correct: every URL under $BASE_PATH"
+
+      - name: Upload the Pages artifact
+        if: github.ref == 'refs/heads/main' && vars.PUBLISH_SITE == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.PUBLISH_SITE == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
