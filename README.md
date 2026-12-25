@@ -141,10 +141,13 @@ Linking a system library:
 ```
 
 The `primes` example is there to set expectations. TinyCC compiles fast and
-doesn't optimise, and Jolt compiles its own loops to native code, so on one
-run counting the primes below 2,000,000 took 397 ms in Jolt and 316 ms in C.
-Reach for C here to use a header, a library or a few lines of existing C, more
-than for speed.
+doesn't optimise, and Jolt compiles its own loops to native code, so moving a
+loop into C gains little: 305 ms against 398 ms for counting the primes below
+2,000,000. The same loop took 13 seconds on babashka, which interprets it, and
+that is where this trick pays most. Reach for C here to use a header, a
+library or a few lines of existing C, more than for speed.
+[bench/README.md](bench/README.md) has the same loop on Jolt, a Jolt single
+binary, babashka, the JVM and the system C compiler, side by side.
 
 ## Use
 
@@ -325,6 +328,7 @@ downloads the pinned commit.
 jolt native   # build libtcc
 jolt test     # run the tests
 jolt examples # run the examples
+jolt bench    # time one loop in Jolt and in C
 jolt lint     # clj-kondo
 jolt env      # which libtcc would load
 ```

@@ -6,7 +6,8 @@
 
  :aliases {:test     {:extra-paths ["test" "examples"]}
            :dev      {:extra-paths ["dev"]}
-           :examples {:extra-paths ["examples"]}}
+           :examples {:extra-paths ["examples"]}
+           :bench    {:extra-paths ["bench"]}}
 
  ;; Run these with `jolt <task>`.
  :tasks
@@ -16,9 +17,12 @@
           :task (shell "jolt" "-A:test" "-m" "net.b12n.khachon.test-runner")}
   examples {:doc "Run every example under examples/ (needs `jolt native` first)"
             :task (shell "jolt" "-A:examples" "-m" "net.b12n.khachon.examples.all")}
+  bench  {:doc "Time the prime count in Jolt and in C compiled by khachon (bench/README.md has the other runtimes)"
+          :task (do (shell "jolt" "-A:bench" "-m" "net.b12n.khachon.bench.primes")
+                    (shell "jolt" "-A:bench" "-m" "net.b12n.khachon.bench.tcc"))}
   check  {:doc "Compile every namespace"
           :task (shell "jolt" "-A:test" "-e" "(require 'net.b12n.khachon.native 'net.b12n.khachon.raw 'net.b12n.khachon.core) (println :all-namespaces-compile)")}
   lint   {:doc "clj-kondo over src, dev and test; exits non-zero on any finding"
-          :task (shell "clj-kondo" "--lint" "src" "dev" "test" "examples")}
+          :task (shell "clj-kondo" "--lint" "src" "dev" "test" "examples" "bench")}
   env    {:doc "Show which libtcc khachon would load"
           :task (shell "jolt" "-e" "(require 'net.b12n.khachon.native) (prn (net.b12n.khachon.native/find-library))")}}}
