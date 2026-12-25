@@ -5,7 +5,8 @@
   (:require [clojure.test :as t]))
 
 (def test-namespaces
-  '[net.b12n.khachon.native-test])
+  '[net.b12n.khachon.core-test
+    net.b12n.khachon.native-test])
 
 (defn -main [& _]
   (apply require test-namespaces)
