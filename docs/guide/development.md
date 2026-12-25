@@ -31,3 +31,8 @@ The site is built by [docs-engine](https://github.com/jlt-commons/docs-engine),
 which the tasks look for at `$JLT_DOCS_ENGINE`, then
 `~/dev/jlt-commons/docs-engine`, then `../docs-engine`. It isn't published
 anywhere.
+
+The home page is `docs/templates/home.html`, a template that extends the
+engine's own page. The guide's first page, `index.md`, is under Docs. The
+site's colours are in `docs/branding/khachon.css`, which the three
+templates in `docs/templates` load after the engine's stylesheet.

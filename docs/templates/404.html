@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{# The engine's 404.html with one addition: khachon's colours. #}
+{% block title %}404 · {{site-title}}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{site-base}}/branding/khachon.css">{% endblock %}
+{% block content %}
+<section class="not-found">
+  <h1>404</h1>
+  <p>That page doesn't exist. <a href="{{site-base}}/">Back home</a>.</p>
+</section>
+{% endblock %}

@@ -12,4 +12,8 @@
 
  ;; docs/branding (the mark) and docs/images (the botanical plate), copied
  ;; into the site.
- :asset-dirs  ["branding" "images"]}
+ :asset-dirs  ["branding" "images"]
+
+ ;; docs/templates/home.html, the home page. Without it the engine renders
+ ;; docs/guide/index.md there.
+ :home-template "home.html"}

@@ -1,0 +1,23 @@
+/* khachon's colours for the docs site, loaded after the engine's screen.css.
+   They come from the mark: a deep green ground, a cream ink and the flower's
+   yellow. On the light theme the accent is the leaf's green, since yellow
+   can't be read on cream. */
+:root[data-theme="dark"] {
+  --bg: #0f1f19;
+  --bg-raised: #16302a;
+  --border: #2a4d3e;
+  --text: #dedac6;
+  --text-dim: #9db3a2;
+  --accent: #f0cf4a;
+  --accent-hover: #f7dc6f;
+}
+
+:root[data-theme="light"] {
+  --bg: #fbfaf3;
+  --bg-raised: #f1efe2;
+  --border: #d9d5bf;
+  --text: #1c2b23;
+  --text-dim: #586b5e;
+  --accent: #2f6b4a;
+  --accent-hover: #1f4a3a;
+}

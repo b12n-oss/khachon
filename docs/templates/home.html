@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}khachon: C in a Jolt string{% endblock %}
+{% block body-class %}home khachon-home{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{site-base}}/branding/khachon.css">
+<style>
+  /* The home page keeps the mark's colours in both themes: a deep green
+     ground, a cream ink and the flower's yellow. Below the hero it follows
+     the engine's theme variables. */
+  .khachon-home { --k-ground: #17352a; --k-deep: #0f241c; --k-ink: #e8e4d0;
+                  --k-faint: #4f7a5f; --k-leaf: #7fb06a; --k-flower: #f0cf4a;
+                  --k-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .k-hero { background: radial-gradient(120% 140% at 85% 0%, #1f4a3a 0%, var(--k-ground) 45%, var(--k-deep) 100%);
+            color: var(--k-ink); padding: 4.5rem 1.5rem 4rem; overflow: hidden; }
+  .k-wrap { max-width: 1120px; margin: 0 auto; }
+  .k-hero .k-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 3.5rem; align-items: center; }
+  .k-mark { width: 84px; height: 84px; display: block; margin-bottom: 1.25rem; }
+  .k-hero h1 { font-family: var(--k-serif); font-weight: 500; font-size: clamp(3rem, 7vw, 5rem);
+               line-height: 1; margin: 0; letter-spacing: -0.01em; color: var(--k-ink); border: 0; }
+  .k-thai { font-size: 1.35rem; color: var(--k-flower); margin: 0.6rem 0 0; }
+  .k-lede { font-size: 1.3rem; line-height: 1.5; margin: 1.5rem 0 0; max-width: 30ch; }
+  .k-sub { color: #a9c3ae; margin: 0.9rem 0 0; max-width: 44ch; }
+  .k-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+  .k-btn { display: inline-block; padding: 0.7rem 1.2rem; border-radius: 999px; font-weight: 600;
+           text-decoration: none; border: 1px solid var(--k-faint); color: var(--k-ink); }
+  .k-btn:hover { border-color: var(--k-flower); color: var(--k-flower); }
+  .k-btn.k-primary { background: var(--k-flower); border-color: var(--k-flower); color: var(--k-deep); }
+  .k-btn.k-primary:hover { background: #f7dc6f; color: var(--k-deep); }
+  .k-code { background: var(--k-deep); border: 1px solid #2c5a45; border-radius: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); overflow: hidden; }
+  .k-code-bar { display: flex; gap: 6px; padding: 0.7rem 0.9rem; border-bottom: 1px solid #2c5a45; }
+  .k-code-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--k-faint); }
+  .k-code-bar i:first-child { background: var(--k-flower); }
+  .k-code pre { margin: 0; padding: 1.1rem 1.25rem; background: transparent; border: 0; overflow-x: auto; }
+  .k-code pre code { font-variant-ligatures: none; background: transparent; color: var(--k-ink); font-size: 0.88rem; line-height: 1.6; padding: 0; }
+  .k-code .k-c { color: #f3e3a0; }
+  .k-code .k-kw { color: var(--k-leaf); }
+  .k-code .k-out { color: var(--k-flower); }
+  .k-code .k-dim { color: #86a890; }
+
+  .khachon-home section.k-band { padding: 4rem 1.5rem; border: 0; }
+  .k-band h2 { font-family: var(--k-serif); font-weight: 500; font-size: 2rem; margin: 0 0 0.4rem; border: 0; }
+  .k-band .k-intro { color: var(--text-dim); margin: 0 0 2rem; max-width: 62ch; }
+
+  .k-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .k-step { border: 1px solid var(--border); border-radius: 14px; padding: 1.4rem; background: var(--bg-raised); }
+  .k-step b { display: block; font-family: var(--k-serif); font-weight: 500; font-size: 1.25rem; margin-bottom: 0.4rem; }
+  .k-step span { color: var(--text-dim); }
+  .k-step .k-n { display: inline-block; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin-bottom: 0.6rem; }
+
+  .k-wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+  .k-tile { margin: 0; border-radius: 14px; overflow: hidden; background: var(--k-ground); border: 1px solid #2c5a45; }
+  .k-tile img { display: block; width: 100%; height: auto; image-rendering: pixelated; aspect-ratio: 16 / 9; }
+  .k-tile figcaption { padding: 0.9rem 1.1rem 1.1rem; color: var(--k-ink); }
+  .k-tile figcaption b { font-family: var(--k-serif); font-weight: 500; font-size: 1.2rem; }
+  .k-tile figcaption p { margin: 0.25rem 0 0.6rem; color: #a9c3ae; font-size: 0.95rem; }
+  .k-tile code { background: var(--k-deep); color: var(--k-flower); padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.82rem; }
+  .k-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+  .k-row .k-tile img { image-rendering: auto; aspect-ratio: auto; }
+
+  .k-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .k-chips li { font-family: var(--font-mono); font-size: 0.85rem; border: 1px solid var(--border);
+                border-radius: 999px; padding: 0.3rem 0.8rem; background: var(--bg-raised); }
+  .k-chips li.k-window { border-color: var(--k-leaf); }
+  .k-note { color: var(--text-dim); font-size: 0.9rem; margin-top: 0.9rem; }
+
+  .khachon-home section.k-name { background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .k-name .k-wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 3rem; align-items: center; }
+  .k-name img { width: 100%; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+  .k-name p { max-width: 60ch; }
+  .k-name small { color: var(--text-dim); }
+
+  @media (max-width: 860px) {
+    .k-hero .k-wrap, .k-name .k-wrap { grid-template-columns: minmax(0, 1fr); }
+    .k-steps, .k-wall, .k-row { grid-template-columns: minmax(0, 1fr); }
+    .k-name img { max-width: 220px; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<header class="k-hero">
+  <div class="k-wrap">
+    <div>
+      <img class="k-mark" src="{{site-base}}/branding/khachon-mark.svg" alt="The khachon mark: a cluster of yellow flowers hanging from a vine on a deep green circle">
+      <h1>khachon</h1>
+      <p class="k-thai">ขจร</p>
+      <p class="k-lede">Write C in a Jolt string. Call it like any function.</p>
+      <p class="k-sub">khachon compiles the string in memory with TinyCC's libtcc. There's no build step and no file on disk, and you can redefine the function at the REPL.</p>
+      <div class="k-actions">
+        <a class="k-btn k-primary" href="{{site-base}}/guide/getting-started.html">Get started</a>
+        <a class="k-btn" href="{{site-base}}/guide/gallery.html">See the gallery</a>
+        {% if site-github-url %}<a class="k-btn" href="{{site-github-url}}">GitHub</a>{% endif %}
+      </div>
+    </div>
+    <div class="k-code" aria-label="A C function defined and called from Jolt">
+      <div class="k-code-bar"><i></i><i></i><i></i></div>
+<pre><code class="nohighlight">(<span class="k-kw">require</span> '[khachon.core <span class="k-kw">:as</span> tcc])
+
+(<span class="k-kw">tcc/defn</span> collatz-steps [<span class="k-kw">:long</span>] <span class="k-kw">:int</span>
+<span class="k-c">  "int collatz_steps(long n) {
+     int steps = 0;
+     while (n != 1) {
+       n = n % 2 ? 3 * n + 1 : n / 2;
+       steps++;
+     }
+     return steps;
+   }"</span>)
+
+(collatz-steps 27) <span class="k-dim">;;=&gt;</span> <span class="k-out">111</span></code></pre>
+    </div>
+  </div>
+</header>
+
+<section class="k-band">
+  <div class="k-wrap">
+    <h2>What happens to the string</h2>
+    <p class="k-intro">A port of babashka.tinycc onto Jolt's foreign function interface.</p>
+    <div class="k-steps">
+      <div class="k-step"><span class="k-n">1</span><b>You write C</b><span>Argument types, a return type and the source, in one form. Headers and libraries on your machine are in reach.</span></div>
+      <div class="k-step"><span class="k-n">2</span><b>libtcc compiles it</b><span>Straight into memory. A shader's loop compiles in about 5 ms, quick enough to do again on every save.</span></div>
+      <div class="k-step"><span class="k-n">3</span><b>You call it</b><span>The code is freed once nothing can call it, so redefining a function doesn't leak the old one.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="k-band" style="padding-top: 0">
+  <div class="k-wrap">
+    <h2>Things it draws</h2>
+    <p class="k-intro">Every picture here comes from an example's own C. <code>jolt gallery</code> draws them again, with no screen capture.</p>
+    <div class="k-wall">
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/shader.gif" alt="Four shaders in turn: rainbow plasma, rings, a turning checkerboard and a ball bouncing over a checked floor" loading="lazy">
+        <figcaption><b>A shader you edit while it runs</b><p>A few C statements a pixel, compiled again when you save.</p><code>jolt examples:shader</code></figcaption>
+      </figure>
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/julia.gif" alt="A Julia set in blue and white on sand, changing shape as its constant goes round a circle" loading="lazy">
+        <figcaption><b>A Julia set on the mouse</b><p>Jolt writes two floats, C reads them every frame.</p><code>jolt examples:julia</code></figcaption>
+      </figure>
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/boids.gif" alt="Four hundred yellow birds with trails that stream, swarm and scatter" loading="lazy">
+        <figcaption><b>A flock of structs</b><p>400 birds in a C array that Jolt reads in place.</p><code>jolt examples:boids</code></figcaption>
+      </figure>
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/life.gif" alt="A cellular automaton handed from Life to Maze to Day and Night" loading="lazy">
+        <figcaption><b>Life, then another rule</b><p>Each rule becomes C, and the grid carries on.</p><code>jolt examples:life</code></figcaption>
+      </figure>
+    </div>
+    <div class="k-row">
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/scope.png" alt="Four oscilloscope traces: sine, triangle, square and sawtooth" loading="lazy">
+        <figcaption><b>A scope on the audio thread</b><p>Two pieces of C sharing one ring of samples.</p><code>jolt examples:scope</code></figcaption>
+      </figure>
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/synth-waves.svg" alt="Four waveforms, two cycles each" loading="lazy">
+        <figcaption><b>A synth's four voices</b><p>C that raylib's audio thread calls for samples.</p><code>jolt examples:synth</code></figcaption>
+      </figure>
+      <figure class="k-tile">
+        <img src="{{site-base}}/images/gallery/expr-plot.svg" alt="A plot of a wave that is tallest near zero and dies away on both sides" loading="lazy">
+        <figcaption><b>A form, compiled and plotted</b><p>A quoted Clojure form turned into a C function.</p><code>jolt examples:expr</code></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="k-band" style="padding-top: 0">
+  <div class="k-wrap">
+    <h2>Seventeen examples</h2>
+    <p class="k-intro"><code>jolt examples</code> runs the first eleven. The six with a green edge open a window or play sound, and need raylib.</p>
+    <ul class="k-chips">
+      <li>mandelbrot</li><li>terminal-width</li><li>collatz</li><li>sort</li><li>checksum</li><li>counters</li>
+      <li>build-flags</li><li>primes</li><li>brainfuck</li><li>expr</li><li>probe</li>
+      <li class="k-window">synth</li><li class="k-window">scope</li><li class="k-window">shader</li>
+      <li class="k-window">life</li><li class="k-window">boids</li><li class="k-window">julia</li>
+    </ul>
+    <p class="k-note"><a href="{{site-base}}/guide/examples.html">What each one shows</a></p>
+  </div>
+</section>
+
+<section class="k-band k-name">
+  <div class="k-wrap">
+    <img src="{{site-base}}/images/khachon-smith-sowerby.jpg" alt="Botanical plate of Telosma cordata: a twining stem with heart-shaped leaves in pairs and hanging clusters of small yellow flowers">
+    <div>
+      <h2>The name</h2>
+      <p>Khachon (ขจร) is the Thai name for <em>Telosma cordata</em>, the cowslip creeper. It's a slender vine that twines up a fence or the nearest tree, with heart-shaped leaves in pairs and clusters of small yellow-green flowers that smell strongest in the evening.</p>
+      <p>As an ordinary word, khachon means to spread or drift on the air, the way a scent does.</p>
+      <p><small>Plate from Smith and Sowerby's <em>Icones pictae plantarum rariorum</em>, 1790 to 1793. Public domain, via Wikimedia Commons.</small></p>
+    </div>
+  </div>
+</section>
+{% endblock %}
