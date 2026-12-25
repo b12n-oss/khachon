@@ -122,16 +122,13 @@
       (dotimes [i 200]
         (eval `(tcc/defn ~'churn [] :int ~(str "int churn(void) { return " i "; }")))))
     (is (= 199 (call 'churn)))
-    ;; One state is the live churn. Jolt keeps a few more reachable for a
-    ;; while (2 to 4 measured, the same after 2400 redefinitions as after
-    ;; 200), so the bound is a handful and not exactly one.
-    ;; The count goes in the assertion itself, so a failure says how many
-    ;; states were still live and not only that the bound didn't hold.
-    (let [after-ten (do (settle! #(<= (:live (tcc/stats)) (+ before 8)))
-                        (- (:live (tcc/stats)) before))
-          left (do (settle! #(<= (:live (tcc/stats)) (+ before 8)) 60)
-                   (- (:live (tcc/stats)) before))]
-      (println "release-after-redefinition: left after ten rounds" after-ten "and after sixty more" left)
+    ;; One state is the live churn. The others are freed, but not all in the
+    ;; first few collections: after ten rounds 2 to 5 were left on an M1 Pro
+    ;; and 5 to 18 on a GitHub macOS runner, and after sixty more only the
+    ;; live one remained on both. So this waits longer than the other tests,
+    ;; and still allows a handful.
+    (settle! #(<= (:live (tcc/stats)) (+ before 8)) 70)
+    (let [left (- (:live (tcc/stats)) before)]
       (is (<= left 8)))))
 
 (defn- freed-flag
