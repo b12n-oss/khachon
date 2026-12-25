@@ -9,7 +9,8 @@
 (ns khachon.examples-test
   "Each example under examples/ gives the answer its README entry shows."
   (:require [clojure.string :as str]
-            [clojure.test :refer [deftest is]]
+            [clojure.test :refer [deftest is testing]]
+            [jolt.ffi :as ffi]
             [khachon.examples.brainfuck :as brainfuck]
             [khachon.examples.build-flags :as build-flags]
             [khachon.examples.checksum :as checksum]
@@ -20,6 +21,7 @@
             [khachon.examples.primes :as primes]
             [khachon.examples.probe :as probe]
             [khachon.examples.sort :as sort]
+            [khachon.examples.synth :as synth]
             [khachon.examples.terminal-width :as terminal-width])
   (:import [clojure.lang ExceptionInfo]))
 
@@ -71,3 +73,26 @@
   (is (= 8 (probe/c-sizeof "struct winsize" "sys/ioctl.h")))
   (is (= 2 (probe/c-offsetof "struct winsize" "ws_col" "sys/ioctl.h")))
   (is (= 4 (probe/c-value "1 << 2"))))
+
+(defn- samples
+  "The first n samples a synth voice writes at a quarter of the sample rate,
+  so each sample is a quarter of a cycle on from the last."
+  [wave n]
+  (let [{:keys [fill set-freq! frames-played]} (synth/voice wave)
+        call (ffi/pointer-fn [:pointer :uint32] :void)
+        buffer (ffi/alloc (* 4 n))]
+    (try
+      (set-freq! (/ synth/sample-rate 4))
+      (call fill buffer n)
+      [(mapv #(ffi/read buffer :float (* 4 %)) (range n)) (frames-played)]
+      (finally (ffi/free buffer)))))
+
+(deftest synth-voice-test
+  (testing "the voice fills a buffer when called as raylib would call it; no audio device needed"
+    (let [[[a b c d] played] (samples :sine 4)]
+      (is (= [0.0 1.0 -1.0] [a b d]))
+      (is (< (abs c) 1e-6))
+      (is (= 4 played)))
+    (is (= [[1.0 1.0 -1.0 -1.0] 4] (samples :square 4))))
+  (testing "a waveform can be any C expression over t"
+    (is (= [0.0 0.125 0.25 0.375] (first (samples "0.5f * t" 4))))))

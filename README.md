@@ -63,8 +63,7 @@ C headers work too. This gets the width of the terminal:
 ## Examples
 
 The programs in `examples/` each have a `-main`. Run them all with
-`jolt examples`, or one with
-`jolt -A:examples -m khachon.examples.mandelbrot`.
+`jolt examples`, or one by name with `jolt examples:mandelbrot`.
 
 The first two are from the
 [Examples section of babashka.tinycc's README](https://github.com/babashka/babashka.tinycc#examples),
@@ -83,6 +82,11 @@ by Michiel Borkent. They run here with only the `require` changed.
 | `brainfuck` | a Brainfuck program turned into C text, then compiled and run | khachon |
 | `expr` | a Clojure form like `(+ (* x x) (sin x))` compiled to a C function | khachon |
 | `probe` | `sizeof`, `offsetof` and macro values, asked of the C compiler | khachon |
+| `synth` | a C function that raylib's audio thread calls for samples | khachon |
+
+`synth` plays a scale in four waveforms. It needs raylib
+(`brew install raylib`), so `jolt examples` leaves it out. Run it with
+`jolt examples:synth`, or `jolt examples:synth 0` to run it muted.
 
 ```clojure
 (print (mandelbrot))

@@ -17,6 +17,31 @@
           :task (shell "jolt" "-A:test" "-m" "khachon.test-runner")}
   examples {:doc "Run every example under examples/ (needs `jolt native` first)"
             :task (shell "jolt" "-A:examples" "-m" "khachon.examples.all")}
+  ;; One task per example: jolt examples:<name>. Arguments after the name go to its -main.
+  examples:mandelbrot {:doc "Example: Draw the Mandelbrot set as text"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.mandelbrot" *command-line-args*)}
+  examples:terminal-width {:doc "Example: Print the terminal's width"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.terminal-width" *command-line-args*)}
+  examples:collatz {:doc "Example: The Quickstart function"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.collatz" *command-line-args*)}
+  examples:sort {:doc "Example: qsort with a Jolt function for the order"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.sort" *command-line-args*)}
+  examples:checksum {:doc "Example: zlib's crc32 through :libraries"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.checksum" *command-line-args*)}
+  examples:counters {:doc "Example: Static state, separate for each defn"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.counters" *command-line-args*)}
+  examples:build-flags {:doc "Example: One C string built twice with :defines"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.build-flags" *command-line-args*)}
+  examples:primes {:doc "Example: Time one loop in Jolt and in C"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.primes" *command-line-args*)}
+  examples:brainfuck {:doc "Example: Compile a Brainfuck program to C and run it"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.brainfuck" *command-line-args*)}
+  examples:expr {:doc "Example: Compile a Clojure form to a C function"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.expr" *command-line-args*)}
+  examples:probe {:doc "Example: Ask the C compiler for sizeof, offsetof and macro values"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.probe" *command-line-args*)}
+  examples:synth {:doc "Example: Play a scale through raylib's audio stream (needs raylib); `jolt examples:synth 0` runs it muted"
+   :task (apply shell "jolt" "-A:examples" "-m" "khachon.examples.synth" *command-line-args*)}
   bench  {:doc "Time the prime count in Jolt and in C compiled by khachon (bench/README.md has the other runtimes)"
           :task (do (shell "jolt" "-A:bench" "-m" "khachon.bench.primes")
                     (shell "jolt" "-A:bench" "-m" "khachon.bench.tcc"))}
