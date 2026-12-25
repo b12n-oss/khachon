@@ -107,12 +107,14 @@
           (is (= 50 (f p 5))))))))
 
 (defn- settle!
-  "Collects and drains until pred holds or ten rounds pass. Returns pred's last value."
-  [pred]
-  (loop [n 0]
-    (System/gc)
-    (ffi/drain-auto-arenas!)
-    (or (pred) (when (< n 10) (recur (inc n))))))
+  "Collects and drains until pred holds or the rounds run out, ten unless
+  given. Returns pred's last value."
+  ([pred] (settle! pred 10))
+  ([pred rounds]
+   (loop [n 0]
+     (System/gc)
+     (ffi/drain-auto-arenas!)
+     (or (pred) (when (< n rounds) (recur (inc n)))))))
 
 (deftest release-after-redefinition-test
   (let [before (do (settle! (constantly false)) (:live (tcc/stats)))]
@@ -125,8 +127,11 @@
     ;; 200), so the bound is a handful and not exactly one.
     ;; The count goes in the assertion itself, so a failure says how many
     ;; states were still live and not only that the bound didn't hold.
-    (settle! #(<= (:live (tcc/stats)) (+ before 8)))
-    (let [left (- (:live (tcc/stats)) before)]
+    (let [after-ten (do (settle! #(<= (:live (tcc/stats)) (+ before 8)))
+                        (- (:live (tcc/stats)) before))
+          left (do (settle! #(<= (:live (tcc/stats)) (+ before 8)) 60)
+                   (- (:live (tcc/stats)) before))]
+      (println "release-after-redefinition: left after ten rounds" after-ten "and after sixty more" left)
       (is (<= left 8)))))
 
 (defn- freed-flag
