@@ -28,6 +28,13 @@ Jolt
   khachon runs on Jolt and calls C through jolt.ffi. It is a dependency, and
   none of its code is in this repository.
 
+docs/images/khachon-smith-sowerby.jpg
+  Telosma cordata, from James Edward Smith and James Sowerby's Icones pictae
+  plantarum rariorum (1790 to 1793), cleaned and colour adjusted by a Commons
+  editor. Public domain (PD-old-100).
+  https://commons.wikimedia.org/wiki/File:Telosma_cordata_SmSo.png
+  Flattened onto white and scaled down for this repository.
+
 
 TinyCC
 

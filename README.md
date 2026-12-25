@@ -1,7 +1,12 @@
+<p align="center">
+  <img src="docs/branding/khachon-mark.svg" width="96" height="96" alt="khachon mark: a hanging cluster of small yellow five-lobed flowers on a twining vine with a heart-shaped leaf, on a deep green circle">
+</p>
+
 # khachon
 
 khachon (ขจร) is named for the Thai flower, the cowslip creeper, a vine with
-small clustered flowers that grows on whatever stands next to it.
+small clustered flowers that grows on whatever stands next to it (see
+[The name](#the-name)).
 
 Compile and call C from [Jolt](https://github.com/jolt-lang/jolt) with
 [TinyCC](https://repo.or.cz/tinycc.git). You write a C function in a string
@@ -332,6 +337,26 @@ jolt bench    # time one loop in Jolt and in C
 jolt lint     # clj-kondo
 jolt env      # which libtcc would load
 ```
+
+## The name
+
+Khachon (ขจร) is the Thai name for *Telosma cordata*, the cowslip creeper or
+Tonkin jasmine, which some parts of Thailand call salit (สลิด). It's a slender
+vine in the dogbane family that twines up a fence, a trellis or the nearest
+tree, and it has heart-shaped leaves in pairs. The flowers hang in clusters,
+small and yellow-green with five lobes, and they smell strongest in the
+evening. People cook them too, most often stir-fried with egg. As an ordinary
+word, khachon means to spread or drift on the air, the way a scent does.
+
+<p align="center"><img src="docs/images/khachon-smith-sowerby.jpg" alt="Botanical plate of Telosma cordata: a twining stem with heart-shaped leaves in pairs and hanging clusters of small yellow flowers and buds" width="240"></p>
+
+*Telosma cordata* from James Edward Smith and James Sowerby's *Icones pictae
+plantarum rariorum* (1790 to 1793), cleaned and colour adjusted by a Commons
+editor. Public domain, via
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Telosma_cordata_SmSo.png).
+The mark in `docs/branding/khachon-mark.svg`, with a 512 px `khachon-mark.png`
+beside it, was drawn for this project. It shows one cluster hanging from the
+vine, with a leaf and a tendril, on a deep green circle.
 
 ## License
 
