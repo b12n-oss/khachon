@@ -7,6 +7,7 @@
 (def test-namespaces
   '[net.b12n.khachon.core-test
     net.b12n.khachon.defn-test
+    net.b12n.khachon.examples-test
     net.b12n.khachon.native-test])
 
 (defn -main [& _]

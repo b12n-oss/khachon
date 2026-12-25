@@ -55,6 +55,97 @@ C headers work too. This gets the width of the terminal:
 (terminal-width) ;;=> 120 in a terminal that wide, 0 when stdout is a pipe
 ```
 
+## Examples
+
+The programs in `examples/` each have a `-main`. Run them all with
+`jolt examples`, or one with
+`jolt -A:examples -m net.b12n.khachon.examples.mandelbrot`.
+
+The first two are from the
+[Examples section of babashka.tinycc's README](https://github.com/babashka/babashka.tinycc#examples),
+by Michiel Borkent. They run here with only the `require` changed.
+
+| Example | What it shows | From |
+|---|---|---|
+| `mandelbrot` | a C loop that returns text, drawn below | babashka.tinycc |
+| `terminal-width` | a macro and a struct from a system header | babashka.tinycc |
+| `collatz` | the Quickstart function | khachon |
+| `sort` | C's `qsort` asking a Jolt function for the order | khachon |
+| `checksum` | zlib's `crc32` through `:libraries` | khachon |
+| `counters` | `static` state, separate for each `tcc/defn` | khachon |
+| `build-flags` | one C string built twice with `:defines` | khachon |
+| `primes` | the same loop in Jolt and in C, timed | khachon |
+
+```clojure
+(print (mandelbrot))
+```
+
+```text
+                                               . ..
+                                              ..:-
+                                            .+@@@@-.
+                                      .    ..@@@@@..       .
+                                    .-@-.@@@@@@@@@@@@@:..=.:.
+                                   ...@@@@@@@@@@@@@@@@@@@@=.
+                    .             .-@@@@@@@@@@@@@@@@@@@@@@@. .
+                     .-...:.:.  ..@@@@@@@@@@@@@@@@@@@@@@@@@@.
+                    ..:@@@@@@@@..=@@@@@@@@@@@@@@@@@@@@@@@@@@-
+                 ....@@@@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@
+   @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@..
+                 ....@@@@@@@@@@@*@@@@@@@@@@@@@@@@@@@@@@@@@@@
+                    ..:@@@@@@@@..=@@@@@@@@@@@@@@@@@@@@@@@@@@-
+                     .-...:.:.  ..@@@@@@@@@@@@@@@@@@@@@@@@@@.
+                    .             .-@@@@@@@@@@@@@@@@@@@@@@@. .
+                                   ...@@@@@@@@@@@@@@@@@@@@=.
+                                    .-@-.@@@@@@@@@@@@@:..=.:.
+                                      .    ..@@@@@..       .
+                                            .+@@@@-.
+                                              ..:-
+                                               . ..
+```
+
+Sorting with a Jolt comparator, where C calls back for every comparison:
+
+```clojure
+(defn by-last-digit [a b]
+  (compare [(mod a 10) a] [(mod b 10) b]))
+
+(tcc/defn sort-ints
+  {:externs {"order" (ffi/callback (ffi/global-arena)
+                                   (fn [a b] (by-last-digit a b))
+                                   [:int :int] :int)}}
+  [:pointer :int] :void
+  "#include <stdlib.h>
+   int order(int, int);
+   static int compare(const void *a, const void *b) {
+     return order(*(const int *) a, *(const int *) b);
+   }
+   void sort_ints(int *xs, int n) { qsort(xs, n, sizeof(int), compare); }")
+
+(sorted [31 4 15 92 65 35 89 79 3 23]) ;;=> [31 92 3 23 4 15 35 65 79 89]
+```
+
+Linking a system library:
+
+```clojure
+(tcc/defn checksum
+  {:libraries ["z"]}
+  [:string] :uint32
+  "#include <string.h>
+   #include <zlib.h>
+   unsigned int checksum(const char *text) {
+     return crc32(0, (const unsigned char *) text, strlen(text));
+   }")
+
+(format "%08x" (checksum "The quick brown fox jumps over the lazy dog")) ;;=> "414fa339"
+```
+
+The `primes` example is there to set expectations. TinyCC compiles fast and
+doesn't optimise, and Jolt compiles its own loops to native code, so on one
+run counting the primes below 2,000,000 took 397 ms in Jolt and 316 ms in C.
+Reach for C here to use a header, a library or a few lines of existing C, more
+than for speed.
+
 ## Use
 
 `tcc/defn` takes the argument types, the return type and the C code:
@@ -233,6 +324,7 @@ downloads the pinned commit.
 ```shell
 jolt native   # build libtcc
 jolt test     # run the tests
+jolt examples # run the examples
 jolt lint     # clj-kondo
 jolt env      # which libtcc would load
 ```

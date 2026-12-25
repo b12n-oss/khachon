@@ -1,3 +1,4 @@
 {:lint-as {net.b12n.khachon.core/defn clj-kondo.lint-as/def-catch-all
            jolt.ffi/with-open clojure.core/with-open
+           jolt.ffi/with-alloc clojure.core/let
            babashka.fs/with-temp-dir clojure.core/let}}
