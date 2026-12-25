@@ -48,17 +48,30 @@
       (fs/exists? (fs/path default ".git")) default)))
 
 (defn- fetch-source!
-  "Fills src with the TinyCC tree at the pinned commit."
+  "Fills src with the TinyCC tree at the pinned commit. Throws, before
+  anything is built, when a local checkout doesn't have that commit."
   [src {:keys [sha url]}]
   (fs/delete-tree src)
   (fs/create-dirs src)
   (if-let [repo (checkout)]
-    (do (println "source:" repo "at" sha)
-        (sh src "sh" "-c" (str "git -C '" repo "' archive " sha " | tar -x -C .")))
+    (let [tar (str (fs/path (fs/parent src) "tinycc-src.tar"))]
+      (println "source:" repo "at" sha)
+      (when-not (zero? (:exit (p/shell {:continue true :out :string :err :string}
+                                       "git" "-C" (str repo) "cat-file" "-e" (str sha "^{commit}"))))
+        (throw (ex-info (str "The TinyCC checkout at " repo " doesn't have commit " sha
+                             ". Fetch it there, or unset KHACHON_TINYCC_SRC to download it.")
+                        {:checkout (str repo) :sha sha})))
+      ;; Two steps and no shell pipe: a pipe would report tar's exit status
+      ;; and hide a failed git archive.
+      (p/shell "git" "-C" (str repo) "archive" "--format=tar" "-o" tar sha)
+      (p/shell "tar" "-xf" tar "-C" (str src))
+      (fs/delete tar))
     (do (println "source:" url "at" sha)
         (sh src "git" "init" "-q")
         (sh src "git" "fetch" "-q" "--depth" "1" url sha)
-        (sh src "git" "checkout" "-q" "FETCH_HEAD"))))
+        (sh src "git" "checkout" "-q" "FETCH_HEAD")))
+  (when-not (fs/exists? (fs/path src "libtcc.c"))
+    (throw (ex-info (str "No TinyCC source arrived in " src) {:src (str src)}))))
 
 (defn- config-h [src]
   (str/join
@@ -101,12 +114,17 @@
 (defn -main [& _]
   (native/supported-host!)
   (let [pin native/pin
-        src (fs/absolutize (fs/path "target" "tinycc-src"))
-        out (fs/path (native/install-dir))
-        home (fs/path out "lib" "tcc")
-        dylib (fs/path out "lib" "libtcc.dylib")]
+        target (fs/absolutize "target")
+        src (fs/path target "tinycc-src")
+        ;; Built here first and moved into place only once it has passed its
+        ;; check, so a failed build never replaces a working one and a bad
+        ;; dylib is never where find-library looks.
+        stage (fs/path target "stage")
+        home (fs/path stage "lib" "tcc")
+        dylib (fs/path stage "lib" "libtcc.dylib")
+        out (fs/path (native/install-dir))]
     (fetch-source! src pin)
-    (fs/delete-tree out)
+    (fs/delete-tree stage)
     (fs/create-dirs home)
     (spit (str (fs/path src "config.h")) (config-h src))
     (sh src "cc" "-O2" "libtcc.c" "-o" (str dylib)
@@ -116,6 +134,9 @@
     (fs/copy (fs/path src "tcclib.h") (fs/path home "include" "tcclib.h"))
     (build-runtime! src home)
     (check-one-source! dylib)
-    (fs/copy (fs/path src "COPYING") (fs/path out "COPYING"))
-    (spit (str (fs/path out "SOURCE")) (str (:url pin) "/tree/" (:sha pin) "\n"))
-    (println (str dylib))))
+    (fs/copy (fs/path src "COPYING") (fs/path stage "COPYING"))
+    (spit (str (fs/path stage "SOURCE")) (str (:url pin) "/tree/" (:sha pin) "\n"))
+    (fs/delete-tree out)
+    (fs/create-dirs (fs/parent out))
+    (fs/move stage out)
+    (println (str (fs/path out "lib" "libtcc.dylib")))))

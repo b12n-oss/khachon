@@ -139,3 +139,30 @@
     (testing "once the caller is redefined, the old caller and the old callee are freed"
       (is (= 2 (call 'caller2)))
       (is (settle! #(and @old-caller @old-callee))))))
+
+(def ^:private depth (atom 0))
+
+(def running-callback
+  (ffi/callback (ffi/global-arena)
+                (fn [x]
+                  (when (= 1 (swap! depth inc))
+                    ;; Redefine the function that is running right now, then
+                    ;; give the collector every chance to free its old code.
+                    (in-this-ns
+                      (eval '(net.b12n.khachon.core/defn looper [:int] :int
+                               "int looper(int n) { return 1000; }")))
+                    (settle! (constantly false)))
+                  x)
+                [:int] :int))
+
+(tcc/defn looper {:externs {"cb" running-callback}} [:int] :int
+  "int cb(int);
+   int looper(int n) { int s = 0; for (int i = 0; i < n; i++) s += cb(i); return s; }")
+
+(deftest running-code-survives-redefinition-test
+  (testing "a call that is in C when its var is redefined finishes in the old code"
+    (reset! depth 0)
+    ;; Called through the var and not through a local: a local would keep
+    ;; the old function, and so its code, reachable for the whole call.
+    (is (= 45 (looper 10)))
+    (is (= 1000 (call 'looper 10)))))

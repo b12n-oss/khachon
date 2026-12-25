@@ -1,5 +1,7 @@
 (ns net.b12n.khachon.native-test
-  (:require [clojure.java.io :as io]
+  (:require [babashka.fs :as fs]
+            [babashka.process :as p]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [net.b12n.khachon.native :as native])
@@ -22,3 +24,15 @@
       (is (.exists (io/file path)))
       (is (.exists (io/file tcc-dir "libtcc1.a")))
       (is (.exists (io/file tcc-dir "include" "tccdefs.h"))))))
+
+(deftest failed-build-keeps-the-install-test
+  (testing "a checkout without the pinned commit fails by name and leaves the working build alone"
+    (fs/with-temp-dir [dir {}]
+      (p/shell {:dir (str dir) :out :string :err :string} "git" "init" "-q")
+      (let [installed (:path (native/find-library {}))
+            {:keys [out err exit]} (p/shell {:out :string :err :string :continue true
+                                             :extra-env {"KHACHON_TINYCC_SRC" (str dir)}}
+                                            "jolt" "-A:dev" "-m" "net.b12n.khachon.native-build")]
+        (is (not (zero? exit)))
+        (is (str/includes? (str out err) (subs (:sha native/pin) 0 12)))
+        (is (.exists (io/file installed)))))))

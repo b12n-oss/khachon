@@ -1,5 +1,6 @@
 (ns net.b12n.khachon.core-test
   (:require [babashka.fs :as fs]
+            [babashka.process :as p]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
@@ -120,3 +121,25 @@
                                 (catch ExceptionInfo e (:messages (ex-data e)))))))]
     (is (= :ok @good))
     (is (every? #(and (= 1 (count %)) (str/includes? (first %) "'y' undeclared")) @bad))))
+
+(deftest load-failure-is-not-remembered-test
+  (testing "after a failed load, the next use tries again, so `jolt native` then retry works in one REPL"
+    ;; A process of its own: this one has loaded libtcc already.
+    (let [form '(do (require '[jolt.ffi :as ffi]
+                             '[net.b12n.khachon.core :as tcc]
+                             '[net.b12n.khachon.native :as native])
+                    (let [real native/load!
+                          calls (atom 0)
+                          compile-one #(ffi/with-open [arena (ffi/confined-arena)]
+                                         (tcc/compile arena "int f(void) { return 1; }")
+                                         :compiled)]
+                      (with-redefs [native/load! (fn []
+                                                   (if (= 1 (swap! calls inc))
+                                                     (throw (ex-info "not built" {}))
+                                                     (real)))]
+                        (println (try (compile-one) (catch Exception e (ex-message e))))
+                        (println (try (compile-one) (catch Exception e (ex-message e)))))))
+          {:keys [out exit]} (p/shell {:out :string :err :string :continue true}
+                                      "jolt" "-A:test" "-e" (pr-str form))]
+      (is (zero? exit))
+      (is (= ["not built" ":compiled"] (take-last 2 (str/split-lines (str/trim out))))))))

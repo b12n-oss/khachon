@@ -18,8 +18,6 @@
 ;; a compile that already holds the lock.
 (def ^:private lock (Object.))
 
-(def ^:private lib (delay (native/load!)))
-
 (def ^:private counters (atom {:compiled 0 :freed 0}))
 
 (clojure.core/defn stats
@@ -120,7 +118,10 @@
   ([arena src] (compile arena src nil))
   ([arena src opts]
    (check-options! opts)
-   (let [{:keys [tcc-dir]} @lib]
+   ;; Not behind a delay: a delay would remember a failed load, and the user
+   ;; who then runs `jolt native` would keep getting the old error. load!
+   ;; remembers only a success.
+   (let [{:keys [tcc-dir]} (native/load!)]
      (locking lock
        (let [messages (atom [])
              closed (atom false)
@@ -185,6 +186,16 @@
       (with-meta (make-fn [pointer code])
         {::pointer pointer ::code code}))))
 
+(clojure.core/defn keep-reachable
+  "Part of what defn expands to; not for calling directly. Does nothing with
+  x. A defn function calls it on its code after the C call returns, so the
+  code is still referenced while C runs. Without it the var would be the
+  only thing holding the code, and redefining the var during a call (from a
+  callback, or from another nREPL session) would let the collector free C
+  code that is still on the stack."
+  [x]
+  (identical? x lock))
+
 (clojure.core/defn- call-params
   "Parameter symbols for a function over argtypes and rettype, or nil when
   the C function is variadic. A struct returned by value adds one parameter
@@ -229,5 +240,11 @@
          (compiled-fn ~src ~opts ~c-name
                       (fn [~cell]
                         ~(if params
-                           `(fn ~params (~call (nth ~cell 0) ~@params))
-                           `(fn [& args#] (apply ~call (nth ~cell 0) args#)))))))))
+                           `(fn ~params
+                              (let [result# (~call (nth ~cell 0) ~@params)]
+                                (keep-reachable ~cell)
+                                result#))
+                           `(fn [& args#]
+                              (let [result# (apply ~call (nth ~cell 0) args#)]
+                                (keep-reachable ~cell)
+                                result#)))))))))
