@@ -23,3 +23,6 @@ target/
 
 # a local libtcc build, when KHACHON_LIBTCC points here
 native/
+
+# the docs site `jolt site:build` writes
+_site/

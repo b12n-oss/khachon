@@ -11,7 +11,56 @@
 
  ;; Run these with `jolt <task>`.
  :tasks
- {native {:doc "Build libtcc from the pinned TinyCC commit into ~/.local/opt/khachon (needs cc and git)"
+ {:requires ([babashka.fs :as fs])
+
+  :init
+  (do
+    (def jolt-bin (or (System/getenv "JOLT") (some-> (fs/which "jolt") str) "jolt"))
+    (def project-dir (str (fs/cwd)))
+    ;; The docs site is built by jlt-commons/docs-engine from its own checkout:
+    ;; $JLT_DOCS_ENGINE when set (refused if it isn't one), else
+    ;; ~/dev/jlt-commons/docs-engine, else a sibling ../docs-engine.
+    (defn- engine-checkout? [d] (fs/exists? (fs/file d "src" "site" "core.clj")))
+    (defn docs-engine-dir []
+      (if-let [d (not-empty (System/getenv "JLT_DOCS_ENGINE"))]
+        (if (engine-checkout? d)
+          d
+          (do (println (str "$JLT_DOCS_ENGINE is " d ", which isn't a docs-engine checkout."))
+              (System/exit 1)))
+        (->> [(str (System/getProperty "user.home") "/dev/jlt-commons/docs-engine") "../docs-engine"]
+             (filter engine-checkout?)
+             first)))
+    ;; `jolt run build|clean <project>` in the engine; bare `jolt build` is
+    ;; jolt's own native build.
+    (defn site-task [task & args]
+      (if-let [engine (docs-engine-dir)]
+        (let [{:keys [exit]} (apply shell {:dir (str engine) :continue true}
+                                    jolt-bin "run" task project-dir (remove nil? args))]
+          (when-not (zero? exit) (System/exit exit)))
+        (do (println "The docs engine isn't checked out at $JLT_DOCS_ENGINE, ~/dev/jlt-commons/docs-engine or ../docs-engine:")
+            (println "  git clone https://github.com/jlt-commons/docs-engine ~/dev/jlt-commons/docs-engine")
+            (System/exit 1))))
+    (defn can-bind? [p]
+      (let [s (java.net.ServerSocket.)]
+        (.setReuseAddress s false)
+        (try (.bind s (java.net.InetSocketAddress. (int p)))
+             true
+             (catch Exception _ false)
+             (finally (.close s)))))
+    (defn free-port [base span]
+      (first (filter can-bind? (range base (inc (+ base span))))))
+    ;; Every URL on the site starts with /khachon/, so the static server's
+    ;; root holds one link, khachon -> _site. It listens on 127.0.0.1 only.
+    (defn serve-site [port]
+      (site-task "build")
+      (let [root "target/site-root"]
+        (fs/delete-tree root)
+        (fs/create-dirs root)
+        (fs/create-sym-link (fs/path root "khachon") (fs/canonicalize "_site"))
+        (println (str "Serving the docs site at http://localhost:" port "/khachon/ (Ctrl-C stops it)"))
+        (shell "python3" "-m" "http.server" (str port) "--bind" "127.0.0.1" "--directory" root))))
+
+  native {:doc "Build libtcc from the pinned TinyCC commit into ~/.local/opt/khachon (needs cc and git)"
           :task (shell "jolt" "-A:dev" "-m" "khachon.native-build")}
   test   {:doc "Run the tests (needs `jolt native` first)"
           :task (shell "jolt" "-A:test" "-m" "khachon.test-runner")}
@@ -50,4 +99,32 @@
   lint   {:doc "clj-kondo over src, dev and test; exits non-zero on any finding"
           :task (shell "clj-kondo" "--lint" "src" "dev" "test" "examples" "bench")}
   env    {:doc "Show which libtcc khachon would load"
-          :task (shell "jolt" "-e" "(require 'khachon.native) (prn (khachon.native/find-library))")}}}
+          :task (shell "jolt" "-e" "(require 'khachon.native) (prn (khachon.native/find-library))")}
+
+  site:build
+  {:doc "Build the local docs site (docs/guide, docs/site.edn) into _site/ with jlt-commons/docs-engine"
+   :task (site-task "build")}
+
+  ;; No port given: scan from 3000 for a free one. A port you name is used
+  ;; strictly and refused when busy, never swapped for another.
+  site:serve
+  {:doc "Build the docs site and serve it locally at /khachon/ on 127.0.0.1; first free port from 3000, or site:serve PORT (refused if busy)"
+   :task (let [requested (first *command-line-args*)
+               port (when requested (parse-long requested))]
+           (when (and requested (not (and port (<= 1 port 65535))))
+             (println (str "site:serve: the port is a number from 1 to 65535, not " requested))
+             (System/exit 1))
+           (if port
+             (if (can-bind? port)
+               (serve-site port)
+               (do (println (str "site:serve: port " port " is busy; pick another, or drop the argument to scan from 3000"))
+                   (System/exit 1)))
+             (if-let [p (free-port 3000 100)]
+               (do (println (str "site:serve: using free port " p))
+                   (serve-site p))
+               (do (println "site:serve: no free port in 3000..3100")
+                   (System/exit 1)))))}
+
+  site:clean
+  {:doc "Delete the _site/ build output"
+   :task (site-task "clean")}}}

@@ -10,5 +10,7 @@
 - `synth`, an example where raylib's audio thread calls a C function compiled
   by khachon. `jolt examples:synth` plays it, and it needs raylib installed.
 - `jolt examples:<name>` runs one example.
+- The README is short now, and its reference sections are pages under
+  `docs/guide/`. `jolt site:serve` shows them as a site on your own machine.
 - `bench/`: one loop timed on Jolt, a Jolt single binary, khachon's C,
   babashka, the JVM and the system C compiler.

@@ -1,0 +1,30 @@
+# Development
+
+The tasks run from a khachon checkout with `jolt <task>`.
+
+```shell
+jolt native   # build libtcc
+jolt test     # run the tests
+jolt examples # run the examples
+jolt bench    # time one loop in Jolt and in C
+jolt lint     # clj-kondo
+jolt env      # which libtcc would load
+```
+
+`jolt examples:<name>` runs one example, such as `jolt examples:probe`.
+[Examples](examples.md) lists them.
+
+## The docs site
+
+These pages are also a site you can read on your own machine, with search:
+
+```shell
+jolt site:serve   # build, then serve at /khachon/ on the first free port from 3000
+jolt site:build   # build into _site/ only
+jolt site:clean   # delete _site/
+```
+
+The site is built by [docs-engine](https://github.com/jlt-commons/docs-engine),
+which the tasks look for at `$JLT_DOCS_ENGINE`, then
+`~/dev/jlt-commons/docs-engine`, then `../docs-engine`. It isn't published
+anywhere.
