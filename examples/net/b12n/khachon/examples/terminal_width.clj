@@ -1,3 +1,14 @@
+;; Copyright (c) 2026 Burin Choomnuan
+;; Portions ported from babashka.tinycc
+;; (https://github.com/babashka/babashka.tinycc),
+;; Copyright (c) 2026 Michiel Borkent, MIT License. See NOTICE.
+;;
+;; This program and the accompanying materials are made available under the
+;; terms of the Eclipse Public License 2.0 which is available at
+;; https://www.eclipse.org/legal/epl-2.0/
+;;
+;; SPDX-License-Identifier: EPL-2.0
+
 (ns net.b12n.khachon.examples.terminal-width
   "Use a macro and a struct from a C header to get the width of the terminal.
 

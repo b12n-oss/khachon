@@ -1,13 +1,35 @@
 khachon
+Copyright (c) 2026 Burin Choomnuan
+Licensed under the Eclipse Public License 2.0 (LICENSE).
 
-khachon is a port of babashka.tinycc to Jolt. Its API, its tests and the
-steps of its native build follow that library's.
-https://github.com/babashka/babashka.tinycc
-Copyright (c) 2026 Michiel Borkent, MIT License.
+khachon is a port of babashka.tinycc to Jolt. A file that carries code from
+it, or from another work below, says so at the top.
 
-Two of the programs under examples/ come from that library's README:
-mandelbrot.clj and terminal_width.clj, from its Examples section. Each file
-says so at the top.
+
+babashka.tinycc
+  https://github.com/babashka/babashka.tinycc
+  Copyright (c) 2026 Michiel Borkent
+  MIT License, see licenses/babashka.tinycc/LICENSE
+  Ported from its sources:
+    src/net/b12n/khachon/core.clj           src/babashka/tinycc.clj
+    src/net/b12n/khachon/raw.clj            src/babashka/tinycc.clj (the libtcc
+                                            and locale bindings)
+    dev/net/b12n/khachon/native_build.clj   bb/native.clj
+    test/net/b12n/khachon/core_test.clj     test/babashka/tinycc_test.clj
+    test/net/b12n/khachon/defn_test.clj     test/babashka/tinycc_test.clj
+  Taken from its README, with only the require changed:
+    examples/net/b12n/khachon/examples/mandelbrot.clj       Examples
+    examples/net/b12n/khachon/examples/terminal_width.clj   Examples
+
+Jolt
+  https://github.com/jolt-lang/jolt
+  Copyright (c) Dmitri Sotnikov and contributors
+  Eclipse Public License 2.0
+  khachon runs on Jolt and calls C through jolt.ffi. It is a dependency, and
+  none of its code is in this repository.
+
+
+TinyCC
 
 khachon loads TinyCC's libtcc at run time as a separate shared library. It
 ships none of TinyCC's code. `jolt native` builds the library on your machine

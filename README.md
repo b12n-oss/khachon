@@ -337,6 +337,12 @@ jolt env      # which libtcc would load
 
 khachon is released under the [Eclipse Public License 2.0](LICENSE).
 
+khachon is a port of [babashka.tinycc](https://github.com/babashka/babashka.tinycc)
+by Michiel Borkent, which is MIT. Its API, its tests and the steps of
+its native build started there, and each source file that has code from it
+says so in its header. [NOTICE](NOTICE) lists those files, and
+`licenses/babashka.tinycc/LICENSE` has that project's licence text.
+
 TinyCC is not part of khachon. `jolt native` builds it on your machine from
 unmodified source, and khachon loads it as a separate library. TinyCC has the
 LGPL, and some of its runtime files have other terms. See [NOTICE](NOTICE)

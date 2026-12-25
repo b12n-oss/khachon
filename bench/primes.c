@@ -1,3 +1,13 @@
+/*
+ * Copyright (c) 2026 Burin Choomnuan
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * https://www.eclipse.org/legal/epl-2.0/
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
 /* The same count as a standalone C program, for the system compiler. */
 #include <stdio.h>
 #include <stdlib.h>

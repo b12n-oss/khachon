@@ -1,3 +1,11 @@
+;; Copyright (c) 2026 Burin Choomnuan
+;;
+;; This program and the accompanying materials are made available under the
+;; terms of the Eclipse Public License 2.0 which is available at
+;; https://www.eclipse.org/legal/epl-2.0/
+;;
+;; SPDX-License-Identifier: EPL-2.0
+
 (ns net.b12n.khachon.examples-test
   "Each example under examples/ gives the answer its README entry shows."
   (:require [clojure.string :as str]
