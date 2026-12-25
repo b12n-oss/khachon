@@ -168,3 +168,66 @@
       (when (or (nil? pointer) (ffi/null? pointer))
         (throw (ex-info (str "Symbol not found: " sym) {:symbol sym})))
       pointer)))
+
+(clojure.core/defn compiled-fn
+  "What defn expands to; not for calling directly. Compiles src into an
+  automatic arena of its own and returns the function make-fn builds for the
+  C function c-name.
+
+  make-fn gets a vector of the function pointer and the compiled code, and
+  the function it returns closes over that vector. That is what keeps the
+  code alive: the collector frees the arena, and with it the code, only when
+  nothing can reach the function any more."
+  [src opts c-name make-fn]
+  (locking lock
+    (let [code (compile (ffi/auto-arena) src opts)
+          pointer (get-symbol code c-name)]
+      (with-meta (make-fn [pointer code])
+        {::pointer pointer ::code code}))))
+
+(clojure.core/defn- call-params
+  "Parameter symbols for a function over argtypes and rettype, or nil when
+  the C function is variadic. A struct returned by value adds one parameter
+  in front, its destination pointer, as jolt.ffi/pointer-fn expects."
+  [argtypes rettype]
+  (when-not (some #{:&} argtypes)
+    (let [by-value? (and (vector? rettype) (= :by-value (first rettype)))]
+      (vec (repeatedly (cond-> (count argtypes) by-value? inc) #(gensym "arg"))))))
+
+(defmacro defn
+  "Defines name as the function with that name in the C code src:
+
+      (tcc/defn add
+        \"Adds two ints.\"
+        [:int :int] :int
+        \"int add(int a, int b) { return a + b; }\")
+
+  The C name is the munged name, or :symbol in the attribute map. argtypes
+  and rettype are jolt.ffi types, written as literals. The attribute map also
+  accepts the options of compile.
+
+  The code is freed once the function has been redefined and nothing else
+  can call the old one. A function that names this one in its :externs keeps
+  the version it linked against until it is redefined too.
+  Throws in the same way as compile and get-symbol."
+  {:arglists '([name docstring? attr-map? argtypes rettype src])}
+  [name & args]
+  (let [[docstring args] (if (string? (first args)) [(first args) (rest args)] [nil args])
+        [attr-map args] (if (map? (first args)) [(first args) (rest args)] [nil args])
+        _ (when-not (= 3 (count args))
+            (throw (ex-info "khachon/defn needs argtypes, a return type and C code" {:name name})))
+        [argtypes rettype src] args
+        c-name (:symbol attr-map (munge (str name)))
+        attrs (cond-> (apply dissoc attr-map :symbol option-keys)
+                docstring (assoc :doc docstring))
+        opts (assoc (select-keys attr-map option-keys) ::file-name c-name)
+        call (gensym "call")
+        cell (gensym "cell")
+        params (call-params argtypes rettype)]
+    `(let [~call (ffi/pointer-fn ~argtypes ~rettype)]
+       (def ~(vary-meta name merge attrs)
+         (compiled-fn ~src ~opts ~c-name
+                      (fn [~cell]
+                        ~(if params
+                           `(fn ~params (~call (nth ~cell 0) ~@params))
+                           `(fn [& args#] (apply ~call (nth ~cell 0) args#)))))))))
