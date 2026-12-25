@@ -8,16 +8,18 @@
 
 (ns khachon.gallery
   "Draws the pictures in docs/images/gallery from the examples themselves.
-  Run it with `jolt gallery`. Nothing is captured from the screen: the shader
-  frames come from the shader's own render function, the waveforms from the
-  synth's voices and the plot from a function expr compiled. Needs
-  ImageMagick and gifsicle for the shader pictures."
+  Run it with `jolt gallery`. Nothing is captured from the screen: the shader,
+  life and scope frames come from their own render functions, the waveforms
+  from the synth's voices and the plot from a function expr compiled. Needs
+  ImageMagick and gifsicle for the animations and stills."
   (:require [babashka.fs :as fs]
             [babashka.process :as p]
             [clojure.string :as str]
             [jolt.ffi :as ffi]
             [khachon.core :as tcc]
             [khachon.examples.expr :as expr]
+            [khachon.examples.life :as life]
+            [khachon.examples.scope :as scope]
             [khachon.examples.shader :as shader]
             [khachon.examples.synth :as synth]))
 
@@ -45,6 +47,57 @@
      return 0;
    }")
 
+(defn- frame!
+  "Appends one frame drawn by a render pointer to a raw RGBA file."
+  [raw render t]
+  (when (neg? (append-frame render (str raw) shader/width shader/height (float t)))
+    (throw (ex-info "gallery: couldn't write a frame" {:raw (str raw)}))))
+
+(defn- gif! [raw fps path]
+  (p/shell "magick" "-size" (str shader/width "x" shader/height) "-depth" "8"
+           "-delay" (str (quot 100 fps)) "-loop" "0" (str "rgba:" raw) (str path))
+  (p/shell "gifsicle" "-O3" "--lossy=80" "--colors" "128" "-b" (str path))
+  (fs/delete raw))
+
+(defn- life-picture!
+  "Three rules in turn on one grid, two generations a frame."
+  []
+  (let [raw (fs/path out "frames.rgba")
+        cells (life/grid life/width life/height)
+        {:keys [render]} (life/renderer cells)]
+    (fs/delete-if-exists raw)
+    (life/soup! cells life/width life/height 1)
+    (doseq [rule ["B3/S23" "B3/S12345" "B3678/S34678"]
+            :let [{:keys [step!]} (life/stepper rule life/width life/height)]
+            _ (range 30)]
+      (step! cells)
+      (step! cells)
+      (frame! raw render 0))
+    (gif! raw 12 (fs/path out "life.gif"))
+    (ffi/free cells)))
+
+(defn- scope-picture!
+  "The scope's trace for each voice at 440 Hz, four pictures in a square. The
+  ring is filled by calling the voice directly, as the audio thread would."
+  []
+  (let [raw (fs/path out "frames.rgba")
+        call (ffi/pointer-fn [:pointer :uint32] :void)
+        scratch (ffi/alloc (* 4 2048))]
+    (fs/delete-if-exists raw)
+    (doseq [wave [:sine :triangle :square :saw]
+            :let [memory (scope/shared)
+                  {:keys [fill set-freq!]} (synth/voice wave memory)
+                  {:keys [render]} (scope/renderer memory)]]
+      (set-freq! 440)
+      (call fill scratch 2048)
+      (frame! raw render 0))
+    (p/shell "magick" "montage" "-size" (str shader/width "x" shader/height) "-depth" "8"
+             (str "rgba:" raw) "-tile" "2x2" "-geometry" "+4+4" "-background" ground
+             "-define" "png:exclude-chunks=date,time"
+             (str (fs/path out "scope.png")))
+    (fs/delete raw)
+    (ffi/free scratch)))
+
 (defn- frames!
   "Writes the frames of a shader at the given times to a raw RGBA file."
   [raw shader-key times]
@@ -69,7 +122,7 @@
     (doseq [k (keys shader/shaders)]
       (frames! raw k [1.5])
       (p/shell "magick" "-size" size "-depth" "8" (str "rgba:" raw)
-               "-scale" "200%" (str (fs/path out (str "shader-" (name k) ".png"))))
+               "-scale" "200%" "-define" "png:exclude-chunks=date,time" (str (fs/path out (str "shader-" (name k) ".png"))))
       (fs/delete raw))))
 
 (defn- samples
@@ -139,6 +192,8 @@
 (defn -main [& _]
   (fs/create-dirs out)
   (shader-pictures!)
+  (life-picture!)
+  (scope-picture!)
   (waves-picture!)
   (plot-picture!)
   (doseq [f (sort (map str (fs/list-dir out)))]

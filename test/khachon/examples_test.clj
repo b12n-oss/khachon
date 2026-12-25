@@ -17,9 +17,11 @@
             [khachon.examples.collatz :as collatz]
             [khachon.examples.counters :as counters]
             [khachon.examples.expr :as expr]
+            [khachon.examples.life :as life]
             [khachon.examples.mandelbrot :as mandelbrot]
             [khachon.examples.primes :as primes]
             [khachon.examples.probe :as probe]
+            [khachon.examples.scope :as scope]
             [khachon.examples.shader :as shader]
             [khachon.examples.sort :as sort]
             [khachon.examples.synth :as synth]
@@ -120,3 +122,56 @@
   (testing "a mistake in a body is reported at the body's own line"
     (is (thrown-with-msg? ExceptionInfo #"shader:2: error: 'oops' undeclared"
                           (shader/shader "r = 1.0f;\ng = oops;")))))
+
+(defn- generations
+  "The live cells after n generations of rule on an 8 by 8 grid that starts
+  with the cells at places alive."
+  [rule places n]
+  (let [cells (life/grid 8 8)
+        {:keys [step!]} (life/stepper rule 8 8)]
+    (try
+      (life/set-alive! cells 8 places)
+      (dotimes [_ n] (step! cells))
+      (life/alive cells 8 8)
+      (finally (ffi/free cells)))))
+
+(deftest life-test
+  (testing "a rule is read as neighbour counts"
+    (is (= {:born #{3 6} :survive #{2 3}} (life/parse-rule "B36/S23")))
+    (is (thrown-with-msg? ExceptionInfo #"not a rule" (life/parse-rule "23/3"))))
+  (testing "in Life a glider moves one cell down and right every four generations"
+    (let [glider #{[1 0] [2 1] [0 2] [1 2] [2 2]}]
+      (is (= (set (map (fn [[x y]] [(inc x) (inc y)]) glider))
+             (generations "B3/S23" glider 4)))))
+  (testing "a blinker turns and turns back, and the grid wraps at its edges"
+    (is (= #{[0 0] [0 1] [0 7]} (generations "B3/S23" #{[7 0] [0 0] [1 0]} 1)))
+    (is (= #{[7 0] [0 0] [1 0]} (generations "B3/S23" #{[7 0] [0 0] [1 0]} 2))))
+  (testing "another rule gives another world from the same cells: in Seeds the
+            pair dies and its neighbours on both sides are born, one side
+            through the edge"
+    (is (= #{[1 0] [1 1] [7 0] [7 1]} (generations "B2/S" #{[0 0] [0 1]} 1)))))
+
+(deftest scope-test
+  (let [{:keys [ring cursor size] :as memory} (scope/shared)
+        {:keys [fill set-freq!]} (synth/voice :square memory)
+        call (ffi/pointer-fn [:pointer :uint32] :void)
+        scratch (ffi/alloc (* 4 8))]
+    (try
+      (testing "a voice given a ring copies what it plays there and moves the cursor"
+        (set-freq! (/ synth/sample-rate 4))
+        (call fill scratch 8)
+        (is (= [1.0 1.0 -1.0 -1.0 1.0 1.0 -1.0 -1.0]
+               (mapv #(ffi/read ring :float (* 4 %)) (range 8))))
+        (is (= 8 (ffi/read cursor :int 0)))
+        (is (= 4096 size)))
+      (testing "the picture, compiled apart, draws a trace from the same ring"
+        (let [{:keys [render]} (scope/renderer memory)
+              draw (ffi/pointer-fn [:pointer :int :int :float] :void)
+              picture (ffi/alloc (* 4 64 32))]
+          (try
+            (draw render picture 64 32 0.0)
+            (let [reds (set (map #(ffi/read picture :uint8 (* 4 %)) (range (* 64 32))))]
+              (is (contains? reds 240))
+              (is (contains? reds 23)))
+            (finally (ffi/free picture)))))
+      (finally (ffi/free scratch)))))

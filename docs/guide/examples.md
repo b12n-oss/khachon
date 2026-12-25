@@ -22,12 +22,14 @@ by Michiel Borkent. They run here with only the `require` changed.
 | `probe` | `sizeof`, `offsetof` and macro values, asked of the C compiler | khachon |
 | `synth` | a C function that raylib's audio thread calls for samples | khachon |
 | `shader` | a picture computed per pixel in C, edited while its window is open | khachon |
+| `life` | Conway's Life and its relatives, with each rule written as C by Jolt | khachon |
+| `scope` | the synth drawn as it plays, from memory two pieces of C share | khachon |
 
 `synth` plays a scale in four waveforms. It needs raylib
 (`brew install raylib`), so `jolt examples` leaves it out. Run it with
 `jolt examples:synth`, or `jolt examples:synth 0` to run it muted.
 
-`shader` needs raylib too. A shader is a few C statements that set `r`, `g`
+`shader`, `life` and `scope` need raylib too. A shader is a few C statements that set `r`, `g`
 and `b` for one pixel from its place `u`, `v` and the time `t`. khachon
 compiles them into a loop over a 320 by 180 picture, and a raylib window
 draws it sixty times a second. `jolt examples:shader` cycles three built-in
@@ -46,8 +48,22 @@ seconds.
 
 <p align="center"><img src="../images/gallery/shader-plasma.png" alt="The plasma shader: bands of rainbow colour bending around soft blobs" width="480"></p>
 
-The [gallery](gallery.md) has all three shaders moving, the synth's waveforms
-and a plot from `expr`.
+`life` runs Conway's Life and its relatives on a 160 by 90 grid, in the same
+kind of window. A rule such as `B36/S23` lists how many neighbours bring a
+cell to life and how many keep it alive. Jolt writes the C for a rule and
+khachon compiles it. The grid is memory Jolt owns, so when the rule changes
+the new one takes over the same cells. `jolt examples:life` cycles five
+rules, and `jolt examples:life B36/S23` runs one.
+
+`scope` is the synth with a picture. The voice copies each sample it plays
+into a ring, on raylib's audio thread, and the window draws the newest part
+of that ring on the main thread. The two were compiled apart and share the
+ring because Jolt allocated it and named it to both through `:externs`.
+`jolt examples:scope` plays and draws, and `jolt examples:scope 0` draws
+without sound.
+
+The [gallery](gallery.md) has all three shaders moving, Life changing rules,
+the scope's traces, the synth's waveforms and a plot from `expr`.
 
 ```clojure
 (print (mandelbrot))

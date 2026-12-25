@@ -34,6 +34,12 @@
   "#include <math.h>
    static float freq = 440.0f, phase = 0.0f;
    static long played = 0;
+   #ifdef SCOPE
+   /* Memory the scope example shares with its picture: the last SCOPE
+      samples played, and where the next one goes. */
+   extern float scope_ring[];
+   extern int scope_cursor[];
+   #endif
    void set_freq(float hz) { freq = hz; }
    long frames_played(void) { return played; }
    void fill(void *buffer, unsigned int frames) {
@@ -41,20 +47,18 @@
      for (unsigned int i = 0; i < frames; i++) {
        float t = phase;
        out[i] = WAVE;
+   #ifdef SCOPE
+       scope_ring[scope_cursor[0]] = out[i];
+       scope_cursor[0] = (scope_cursor[0] + 1) % SCOPE;
+   #endif
        phase += freq / RATE;
        if (phase >= 1.0f) phase -= 1.0f;
      }
      played += frames;
    }")
 
-(defn voice
-  "Compiles a voice for a waveform, a key of waves or a C expression over t.
-  Returns {:fill pointer :set-freq! f :frames-played f}. fill is what raylib
-  calls: void fill(void *buffer, unsigned int frames), mono 32-bit floats."
-  [wave]
-  (let [code (tcc/compile (ffi/global-arena) voice-source
-                          {:defines {"WAVE" (get waves wave wave)
-                                     "RATE" (str sample-rate ".0f")}})
+(defn- voice-with [_wave opts]
+  (let [code (tcc/compile (ffi/global-arena) voice-source opts)
         set-freq (ffi/pointer-fn [:float] :void)
         frames-played (ffi/pointer-fn [] :long)
         set-freq-pointer (tcc/get-symbol code "set_freq")
@@ -62,6 +66,21 @@
     {:fill (tcc/get-symbol code "fill")
      :set-freq! (fn [hz] (set-freq set-freq-pointer (float hz)))
      :frames-played (fn [] (frames-played frames-played-pointer))}))
+
+(defn voice
+  "Compiles a voice for a waveform, a key of waves or a C expression over t.
+  Returns {:fill pointer :set-freq! f :frames-played f}. fill is what raylib
+  calls: void fill(void *buffer, unsigned int frames), mono 32-bit floats.
+
+  With {:ring pointer :cursor pointer :size n}, the voice also copies each
+  sample into a ring of n floats and keeps the next index in the int at
+  cursor. The scope example draws from that ring."
+  ([wave] (voice wave nil))
+  ([wave {:keys [ring cursor size]}]
+   (voice-with wave (cond-> {:defines {"WAVE" (get waves wave wave)
+                                       "RATE" (str sample-rate ".0f")}}
+                      ring (assoc-in [:defines "SCOPE"] (str size))
+                      ring (assoc :externs {"scope_ring" ring "scope_cursor" cursor})))))
 
 (def ^:private player-source
   "#include <raylib.h>

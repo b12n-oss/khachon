@@ -90,7 +90,7 @@
    static Texture2D texture;
    void open_window(void) {
      SetTraceLogLevel(LOG_WARNING);
-     InitWindow(W * SCALE, H * SCALE, \"khachon shader\");
+     InitWindow(W * SCALE, H * SCALE, TITLE);
      SetTargetFPS(60);
      Image image = GenImageColor(W, H, BLACK);
      texture = LoadTextureFromImage(image);
@@ -113,27 +113,30 @@
 
 (defn window
   "Compiles the raylib side: {:open! f :frame! f :seconds f :close! f}.
-  frame! takes a shader's :render pointer, draws one frame and returns true
-  when the window should close."
-  []
-  (let [prefix (or (System/getenv "RAYLIB_PREFIX") "/opt/homebrew")
-        code (tcc/compile (ffi/global-arena) window-source
-                          {:defines {"W" (str width) "H" (str height) "SCALE" (str scale)}
-                           :include-paths [(str prefix "/include")]
-                           :library-paths [(str prefix "/lib")]
-                           :libraries ["raylib"]})
-        open (ffi/pointer-fn [] :void)
-        frame (ffi/pointer-fn [:pointer] :int)
-        seconds (ffi/pointer-fn [] :double)
-        close (ffi/pointer-fn [] :void)
-        open-pointer (tcc/get-symbol code "open_window")
-        frame-pointer (tcc/get-symbol code "frame")
-        seconds-pointer (tcc/get-symbol code "seconds")
-        close-pointer (tcc/get-symbol code "close_window")]
-    {:open! (fn [] (open open-pointer))
-     :frame! (fn [render] (not (zero? (frame frame-pointer render))))
-     :seconds (fn [] (seconds seconds-pointer))
-     :close! (fn [] (close close-pointer))}))
+  frame! takes a :render pointer, draws one frame and returns true when the
+  window should close. A render function has the shape a shader has:
+  void render(unsigned char *rgba, int w, int h, float t)."
+  ([] (window "khachon shader"))
+  ([title]
+   (let [prefix (or (System/getenv "RAYLIB_PREFIX") "/opt/homebrew")
+         code (tcc/compile (ffi/global-arena) window-source
+                           {:defines {"W" (str width) "H" (str height) "SCALE" (str scale)
+                                      "TITLE" (pr-str title)}
+                            :include-paths [(str prefix "/include")]
+                            :library-paths [(str prefix "/lib")]
+                            :libraries ["raylib"]})
+         open (ffi/pointer-fn [] :void)
+         frame (ffi/pointer-fn [:pointer] :int)
+         seconds (ffi/pointer-fn [] :double)
+         close (ffi/pointer-fn [] :void)
+         open-pointer (tcc/get-symbol code "open_window")
+         frame-pointer (tcc/get-symbol code "frame")
+         seconds-pointer (tcc/get-symbol code "seconds")
+         close-pointer (tcc/get-symbol code "close_window")]
+     {:open! (fn [] (open open-pointer))
+      :frame! (fn [render] (not (zero? (frame frame-pointer render))))
+      :seconds (fn [] (seconds seconds-pointer))
+      :close! (fn [] (close close-pointer))})))
 
 (defn- try-shader
   "A shader for body, or nil with the compiler's message printed."

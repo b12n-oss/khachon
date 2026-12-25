@@ -52,16 +52,22 @@ second function that uses a system header.
 ## Examples
 
 `jolt examples` runs eleven programs under `examples/`, and
-`jolt examples:<name>` runs one. Two more need raylib installed:
-`jolt examples:synth` plays a scale through raylib's audio thread, and
-`jolt examples:shader` draws a picture from C you can edit while it runs.
+`jolt examples:<name>` runs one. Four more need raylib installed: `synth`
+plays a scale through raylib's audio thread, `scope` draws that sound as it
+plays, `shader` draws a picture from C you can edit while it runs, and `life`
+runs Conway's Life and its relatives.
 [Examples](docs/guide/examples.md) describes each.
 
 <p align="center"><img src="docs/images/gallery/shader.gif" alt="An animation of three shaders in turn: drifting rainbow plasma, orange and blue rings moving outward, and a yellow and green checkerboard that turns as it slides" width="640"></p>
 
 That is `shader`: each picture is a few C statements for one pixel, compiled
-by khachon and drawn sixty times a second. Below, the four voices of `synth`
-and a Clojure form that `expr` compiled to C and plotted.
+by khachon and drawn sixty times a second. Next is `life`, one grid handed
+from Life to Maze to Day and Night, each rule written as C by Jolt.
+
+<p align="center"><img src="docs/images/gallery/life.gif" alt="An animation of a cellular automaton: scattered yellow cells flicker under Life, grow into green mazes with bright edges under Maze, then break up under Day and Night" width="640"></p>
+
+Below, the four voices of `synth` and a Clojure form that `expr` compiled to
+C and plotted.
 
 <p align="center">
   <img src="docs/images/gallery/synth-waves.svg" alt="Four waveforms, two cycles each: a sine, a triangle, a square and a sawtooth" width="400">
