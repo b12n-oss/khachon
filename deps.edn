@@ -1,0 +1,21 @@
+{:paths ["src" "resources"]
+
+ ;; No :deps and no :jolt/native entry. libtcc has no fixed install path, so
+ ;; net.b12n.khachon.native finds the dylib `jolt native` built and loads it
+ ;; on first use.
+
+ :aliases {:test {:extra-paths ["test"]}
+           :dev  {:extra-paths ["dev"]}}
+
+ ;; Run these with `jolt <task>`.
+ :tasks
+ {native {:doc "Build libtcc from the pinned TinyCC commit into ~/.local/opt/khachon (needs cc and git)"
+          :task (shell "jolt" "-A:dev" "-m" "net.b12n.khachon.native-build")}
+  test   {:doc "Run the tests (needs `jolt native` first)"
+          :task (shell "jolt" "-A:test" "-m" "net.b12n.khachon.test-runner")}
+  check  {:doc "Compile every namespace"
+          :task (shell "jolt" "-A:test" "-e" "(require 'net.b12n.khachon.native 'net.b12n.khachon.raw 'net.b12n.khachon.core) (println :all-namespaces-compile)")}
+  lint   {:doc "clj-kondo over src, dev and test; exits non-zero on any finding"
+          :task (shell "clj-kondo" "--lint" "src" "dev" "test")}
+  env    {:doc "Show which libtcc khachon would load"
+          :task (shell "jolt" "-e" "(require 'net.b12n.khachon.native) (prn (net.b12n.khachon.native/find-library))")}}}

@@ -1,0 +1,25 @@
+# jolt's classpath cache, created by any `jolt -A:<alias>` run
+.jolt/
+
+# clojure CLI classpath cache
+.cpcache/
+
+# clj-kondo analysis cache; the config itself IS tracked
+.clj-kondo/.cache/
+.clj-kondo/imports/
+
+# clojure-lsp analysis cache
+.lsp/.cache/
+
+# local agent/session scratch
+.claude/
+.remember/
+.superpowers/
+CONTINUATION_PROMPT.md
+.DS_Store
+
+# build output
+target/
+
+# a local libtcc build, when KHACHON_LIBTCC points here
+native/
